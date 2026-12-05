@@ -15,6 +15,7 @@
 [![Power BI](https://img.shields.io/badge/Power%20BI-Star%20Schema%20Ready-F2C811?style=flat-square&logo=powerbi&logoColor=black)](powerbi/README.md)
 
 ![GUARDIAN Mission Control Overview](assets/mission_control_overview.png)
+![GUARDIAN C4 & Multi-Agent Architecture](assets/architecture_multi_agent.png)
 <!-- TODO: Bổ sung ảnh sơ đồ kiến trúc C4 tĩnh (assets/c4_architecture.png), ảnh chụp Langfuse Trace UI (assets/langfuse_trace.png) và Power BI Executive Dashboard (assets/powerbi_dashboard.png) khi hoàn thiện bộ ảnh portfolio. -->
 
 ---
