@@ -173,14 +173,14 @@ flowchart LR
 </details>
 
 <details>
-<summary><code>backend/app/services/link_discovery.py</code>, <code>scraper/scraper_engine.py</code> & <code>mock_scraper.py</code> — Hybrid Scraping & Fallback</summary>
+<summary><code>backend/app/services/link_discovery.py</code> & <code>scraper/scraper_engine.py</code> — Hybrid Scraping & Fallback</summary>
 
 1. **Vai trò & Vị trí:** Tự động tìm link sản phẩm (`ensure_competitor_link`) và cào giá đa kênh với cơ chế phòng vệ (`ADR-002`).
-2. **Logic cốt lõi:** Ưu tiên Public JSON API (`Hasaki`, `Pharmacity`), sau đó `Apify` (`scrape_via_apify`), `BrightData` / `Playwright`, và fallback xác định về `mock_scraper.py` (`scrape_realtime_competitor_prices`).
+2. **Logic cốt lõi:** Ưu tiên Public JSON API (`Hasaki`, `Pharmacity`), sau đó `Apify` (`scrape_via_apify`), `BrightData` / `Playwright`, và fallback xác định về `simulate_competitor_price` trong `scraper_engine.py`.
 3. **Hợp đồng dữ liệu:** Input `Product` + `CompetitorLink`; Output bản ghi `CompetitorPrice` kèm `scrape_cost` (VND).
 4. **Tham số cấu hình:** `REQUEST_TIMEOUT = 15`, `MAX_RETRIES = 3`, `apify_enabled()`.
 5. **Lý do thiết kế & Ngoại lệ:** Đảm bảo pipeline không bao giờ gãy khi sàn TMĐT bật anti-bot hoặc thiếu API key ngoài môi trường production.
-6. **Liên kết chéo:** [link_discovery.py](../backend/app/services/link_discovery.py) | [scraper_engine.py](../backend/app/scraper/scraper_engine.py) | [mock_scraper.py](../backend/app/scraper/mock_scraper.py) | [scraped_samples.py](../backend/app/services/scraped_samples.py)
+6. **Liên kết chéo:** [link_discovery.py](../backend/app/services/link_discovery.py) | [scraper_engine.py](../backend/app/scraper/scraper_engine.py) | [scraped_samples.py](../backend/app/services/scraped_samples.py)
 
 </details>
 

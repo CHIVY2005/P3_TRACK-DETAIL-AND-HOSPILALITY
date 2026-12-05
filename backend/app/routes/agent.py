@@ -296,6 +296,7 @@ def save_config(config: schemas.AgentConfig):
     from app.config import save_agent_config
 
     save_agent_config(config.model_dump())
+    response_cache.invalidate_all()
     return {"status": "success", "message": "Configuration saved successfully."}
 
 

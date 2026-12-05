@@ -37,7 +37,7 @@
         <mxCell id="n_s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=10;fontStyle=1;" value="Deterministic&lt;br&gt;Fallback" vertex="1">
           <mxGeometry height="40" width="90" x="348" y="375" as="geometry" />
         </mxCell>
-        <mxCell id="n_quality" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;strokeWidth=1.5;fontSize=11;" value="&lt;b&gt;Net Price &amp; Anomaly Filter&lt;/b&gt;&lt;br&gt;platform_mappers.py + data_quality.py&lt;br&gt;• Strip Vouchers / OOS Records&lt;br&gt;• Isolate &gt;50% Price Jumps (is_suspicious)&lt;br&gt;• Enforce 24h Freshness SLA" vertex="1">
+        <mxCell id="n_quality" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;strokeWidth=1.5;fontSize=11;" value="&lt;b&gt;Net Price &amp; Anomaly Filter&lt;/b&gt;&lt;br&gt;platform_mappers.py + cpi_calculator.py&lt;br&gt;• Strip Vouchers / OOS Records&lt;br&gt;• Isolate &gt;50% Price Jumps (is_suspicious)&lt;br&gt;• Enforce 24h Freshness SLA" vertex="1">
           <mxGeometry height="90" width="310" x="95" y="460" as="geometry" />
         </mxCell>
         <mxCell id="n_db_price" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.5;fontSize=11;" value="&lt;b&gt;CompetitorPrice Store&lt;/b&gt;&lt;br&gt;8,400+ Validated Observations&lt;br&gt;(SQLite / PostgreSQL)" vertex="1">
@@ -182,10 +182,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="t3" edge="1" parent="1" source="n_approve" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#7C3AED;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0.85;entryY=0;" target="n_langfuse">
+        <mxCell id="t3" edge="1" parent="1" source="n_approve" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#7C3AED;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.85;entryY=0;" target="n_langfuse">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1558" y="418" />
+              <mxPoint x="1225" y="475" />
+              <mxPoint x="1558" y="475" />
               <mxPoint x="1558" y="680" />
               <mxPoint x="1339" y="680" />
             </Array>

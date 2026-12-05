@@ -57,6 +57,7 @@ def create_product(product_in: schemas.ProductCreate, db: Session = Depends(get_
     except Exception:
         pass
 
+    response_cache.invalidate_all()
     return product
 
 
@@ -76,6 +77,7 @@ def update_product(product_id: int, product_in: schemas.ProductUpdate, db: Sessi
     db.commit()
     db.refresh(product)
     calculate_cpi_for_product(db, product.id)
+    response_cache.invalidate_all()
     return product
 
 
@@ -90,6 +92,7 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 
     db.delete(product)
     db.commit()
+    response_cache.invalidate_all()
     return None
 
 

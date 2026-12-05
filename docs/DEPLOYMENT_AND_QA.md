@@ -5,7 +5,7 @@
 - **Auto-Seeding:** In `development` / `demo` / `local` / `test` environments (`AUTO_SEED_DEMO=True`), `startup_bootstrap.py` seeds from `data/processed/sku_master.csv` and `data/processed/competitor_mock.csv` when the database is empty.
 
 ## 2. Cloud Deployment
-- **Backend:** Configured via `render.yaml` and `backend/requirements.render.txt` (PostgreSQL via `DATABASE_URL` with `USE_SQLITE=False`).
+- **Backend:** Configured via `render.yaml` and `backend/requirements.render.txt` (`USE_SQLITE: "true"` default for zero-config demo, with optional PostgreSQL via `DATABASE_URL` and `USE_SQLITE=False`).
 - **Frontend:** Configured via `frontend/vercel.json` and `netlify.toml`.
 
 ## 3. Quality Assurance (`pytest`)

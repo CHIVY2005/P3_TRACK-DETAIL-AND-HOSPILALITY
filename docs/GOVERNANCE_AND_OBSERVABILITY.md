@@ -6,7 +6,7 @@
 - Approved actions update `Product.guardian_price` and trigger CPI recalculation; rejected actions are logged for auditability.
 
 ## 2. Observability & Tracing
-- **Langfuse Tracing:** `AgentOrchestrator` and `runtime_support.py` emit trace IDs and URLs stored on `AgentTask` and exposed via `/api/v1/agent/runtime-status`.
+- **Langfuse Tracing:** `AgentOrchestrator` and `runtime_support.py` emit trace IDs and URLs tracked in process-local runtime memory and exposed via `/api/v1/agent/runtime-status` (with execution logs persisted on `AgentTask`).
 - **Verification Script:** Run `python scripts/verify_langfuse_tracing.py` against a running backend to verify end-to-end trace emission.
 
 ## 3. Repository Engineering Governance

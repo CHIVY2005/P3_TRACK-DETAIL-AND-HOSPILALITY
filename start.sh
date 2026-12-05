@@ -76,15 +76,23 @@ info "Khoi dong BACKEND  -> http://localhost:$BACKEND_PORT  (docs: /docs)"
 PIDS+=("$!")
 
 # --- Frontend -----------------------------------------------------------------
-info "Khoi dong FRONTEND -> http://localhost:$FRONTEND_PORT"
+info "Khoi dong FRONTEND -> http://localhost:$FRONTEND_PORT (API: http://127.0.0.1:$BACKEND_PORT)"
 (
   cd "$FRONTEND_DIR"
+  export VITE_API_ORIGIN="http://127.0.0.1:$BACKEND_PORT"
   exec npm run dev -- --port "$FRONTEND_PORT"
 ) &
 PIDS+=("$!")
 
 info "Ca hai dang chay. Nhan Ctrl+C de dung tat ca."
 
-# Neu 1 trong 2 tien trinh chet, dung ca script (va trap cleanup se don not)
-wait -n
-error "Mot tien trinh da dung -> tat ca dang duoc don dep."
+# Portable process monitor (compatible with macOS Bash 3.2 and Linux)
+while true; do
+  for pid in "${PIDS[@]}"; do
+    if ! kill -0 "$pid" >/dev/null 2>&1; then
+      error "Mot tien trinh da dung -> tat ca dang duoc don dep."
+      exit 1
+    fi
+  done
+  sleep 2
+done

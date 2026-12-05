@@ -236,13 +236,13 @@ npm.cmd run build
 
 ## 13. Detailed Documents
 
-- [CODEBASE_GUIDE.md](../CODEBASE_GUIDE.md) - ownership and module map.
-- [TECHNICAL_EXPLANATION.md](../TECHNICAL_EXPLANATION.md) - technical walkthrough.
+- [API_AND_CODEBASE_GUIDE.md](API_AND_CODEBASE_GUIDE.md) - ownership and router map.
+- [PROJECT_SPECIFICATION.md](PROJECT_SPECIFICATION.md) - technical specification & architecture walkthrough.
 - [END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md) - complete data lifecycle.
 - [ARCHITECTURE_DIAGRAM.md](ARCHITECTURE_DIAGRAM.md) - architecture visuals.
 - [AGENTS_GUIDE.md](AGENTS_GUIDE.md) - agent responsibilities and tools.
-- [JUDGE_DEMO_RUNBOOK.md](JUDGE_DEMO_RUNBOOK.md) - live judging sequence.
+- [JUDGE_DEMO_RUNBOOK.md](archive/JUDGE_DEMO_RUNBOOK.md) - live judging sequence (archived).
 - [QA_GUIDE.md](QA_GUIDE.md) - verification and troubleshooting.
 - [CONFIG_AND_DEPLOY_GUIDE.md](CONFIG_AND_DEPLOY_GUIDE.md) - local and deployment configuration.
-- [TOP5_COMPETITION_STRATEGY.md](TOP5_COMPETITION_STRATEGY.md) - differentiation strategy.
-- [CHANGELOG_UPDATE_2026-07-11.md](CHANGELOG_UPDATE_2026-07-11.md) - latest implementation changelog.
+- [TOP5_COMPETITION_STRATEGY.md](archive/TOP5_COMPETITION_STRATEGY.md) - differentiation strategy (archived).
+- [CHANGELOG_UPDATE_2026-07-11.md](archive/CHANGELOG_UPDATE_2026-07-11.md) - historical implementation changelog (archived).

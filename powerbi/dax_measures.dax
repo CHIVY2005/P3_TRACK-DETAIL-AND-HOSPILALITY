@@ -1,0 +1,56 @@
+-- Guardian Pricing OS (AABW26-RHP3) — Verified Power BI DAX Measures
+-- Model Tables: dim_products (PK: id), fact_competitor_prices (FK: product_id), fact_agent_actions (FK: product_id)
+
+Omnichannel CPI =
+AVERAGEX(
+    FILTER(
+        fact_competitor_prices,
+        fact_competitor_prices[is_suspicious] = FALSE()
+            && fact_competitor_prices[stock_status] <> "OUT_OF_STOCK"
+            && NOT(ISBLANK(fact_competitor_prices[net_price]))
+            && fact_competitor_prices[net_price] > 0
+    ),
+    DIVIDE(
+        RELATED(dim_products[guardian_price]),
+        fact_competitor_prices[net_price],
+        1
+    ) * 100
+)
+
+Severe Undercut SKUs =
+CALCULATE(
+    DISTINCTCOUNT(fact_competitor_prices[product_id]),
+    FILTER(
+        fact_competitor_prices,
+        fact_competitor_prices[is_suspicious] = FALSE()
+            && fact_competitor_prices[stock_status] <> "OUT_OF_STOCK"
+            && NOT(ISBLANK(fact_competitor_prices[net_price]))
+            && fact_competitor_prices[net_price] > 0
+            && fact_competitor_prices[net_price] < RELATED(dim_products[guardian_price]) * 0.80
+    )
+)
+
+Gross Margin % =
+DIVIDE(
+    SUMX(dim_products, dim_products[guardian_price] - dim_products[cost_price]),
+    SUM(dim_products[guardian_price]),
+    0
+) * 100
+
+Anomalies Quarantined =
+CALCULATE(
+    COUNTROWS(fact_competitor_prices),
+    fact_competitor_prices[is_suspicious] = TRUE()
+)
+
+HITL Pending Actions =
+CALCULATE(
+    COUNTROWS(fact_agent_actions),
+    fact_agent_actions[status] = "Pending"
+)
+
+HITL Approved Actions =
+CALCULATE(
+    COUNTROWS(fact_agent_actions),
+    fact_agent_actions[status] IN {"Approved", "Executed"}
+)

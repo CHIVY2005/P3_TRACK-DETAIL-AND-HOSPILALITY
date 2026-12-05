@@ -62,7 +62,7 @@ Quyết định của Agent dựa trên việc tính toán **Biên lợi nhuận
 * **Soạn thư thương lượng (`SUPPLIER_EMAIL_DRAFT`)**:
   * *Điều kiện*: Biên lợi nhuận giả định sau khi hạ giá bán bằng đối thủ $< 15\%$.
   * *Hành vi*: Agent nhận định việc giảm giá sẽ làm giảm lợi nhuận xuống dưới mức an toàn, do đó giữ nguyên giá bán lẻ và tự động soạn email đề xuất nhà cung cấp tài trợ chi phí (cost protection).
-* **Khả năng cấu hình (Config)**: Hoàn toàn cấu hình được động. Người dùng có thể chỉnh sửa **Min margin threshold** trên màn hình **Guardrails** (trang Configuration) hoặc sửa trường `"min_margin"` trực tiếp trong tệp cấu hình [config.json](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/data/config.json).
+* **Khả năng cấu hình (Config)**: Hoàn toàn cấu hình được động. Người dùng có thể chỉnh sửa **Min margin threshold** trên màn hình **Guardrails** (trang Configuration) hoặc sửa trường `"min_margin"` trực tiếp trong tệp cấu hình [config.json](../backend/data/config.json).
 
 ---
 
@@ -104,7 +104,7 @@ Quyết định của Agent dựa trên việc tính toán **Biên lợi nhuận
 
 **Trả lời:**
 Hệ thống hoạt động theo quy trình khép kín tự vận hành:
-1. **Tìm link đối thủ**: Module Link Discovery tự đi tìm và tạo link tìm kiếm sản phẩm trên 6 sàn đối thủ (Shopee, Lazada, Watsons...) dựa trên barcode/tên vừa import.
+1. **Tìm link đối thủ**: Module Link Discovery tự đi tìm và tạo link tìm kiếm sản phẩm trên 6 sàn đối thủ (`Shopee`, `Lazada`, `TikTok Shop`, `GrabMart`, `Hasaki`, `Pharmacity`) dựa trên barcode/tên vừa import.
 2. **Cào dữ liệu**: Scraper Engine cào giá đối thủ từ các link đó về máy.
 3. **Phân tích lệch giá**: Tính chỉ số CPI và tạo Alert (Cảnh báo lệch giá).
 4. **Agent ra quyết định**: Agent chỉ thực thi sau khi đã có dữ liệu cào đối thủ và Alert hoạt động. Nó sẽ dựa vào giá đối thủ vừa cào được và giá vốn của Guardian để phân tích biên lợi nhuận, đề ra hướng xử lý phù hợp.
@@ -146,10 +146,10 @@ Hệ thống hoạt động theo quy trình khép kín tự vận hành:
 **Trả lời:**
 Hệ thống có hai chốt phòng vệ cực kỳ an toàn để buổi trình diễn Hackathon không bao giờ bị đứt gãy:
 1. **Mức độ dự phòng tự động (Fallback)**: Nếu cào thật bị lỗi hoặc bị Cloudflare chặn, backend tự động chuyển sang chế độ giả lập giá thông minh (`simulate_competitor_price()`). Dữ liệu giả lập vẫn có đầy đủ voucher, combo để luồng E2E của hệ thống chạy mượt mà dưới 1 giây.
-   * *Bằng chứng code*: [scraper_engine.py:L292-295](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/scraper/scraper_engine.py#L292-L295).
+   * *Bằng chứng code*: [scraper_engine.py](../backend/app/scraper/scraper_engine.py#L534-L581).
 2. **Dữ liệu cào thật mẫu lưu sẵn (Evidence)**:
    * Dự án chứa sẵn các tệp JSON lưu kết quả cào thật từ Shopee Mall làm bằng chứng đối soát khi ban giám khảo kiểm tra.
-   * *Bằng chứng file*: Tệp [dataset_shopee-scraper_2026-07-06_05-01-14-978.json](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/dataset_shopee-scraper_2026-07-06_05-01-14-978.json) ở thư mục gốc chứa cấu hình cào thật của gian hàng chính hãng *La Roche-Posay*.
+   * *Bằng chứng file*: Tệp [dataset_shopee-scraper_2026-07-06_05-01-14-978.json](../data/raw/dataset_shopee-scraper_2026-07-06_05-01-14-978.json) trong `data/raw/` chứa cấu hình cào thật của gian hàng chính hãng *La Roche-Posay*.
 
 ---
 
@@ -236,7 +236,7 @@ Cơ chế ReAct được thể hiện qua các bước chạy tuần tự của 
 ### Q16: Dữ liệu cào về đối thủ được xử lý như thế nào và lưu trữ trong cơ sở dữ liệu gồm bao nhiêu cột?
 
 **Trả lời:**
-* **Cơ chế xử lý**: Dữ liệu thô cào về đi qua bộ Mapper trong [platform_mappers.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/services/platform_mappers.py) để:
+* **Cơ chế xử lý**: Dữ liệu thô cào về đi qua bộ Mapper trong [platform_mappers.py](../backend/app/services/platform_mappers.py) để:
   * Trích xuất thông tin voucher dạng text (ví dụ: *"giảm 15k"*) bằng Regex để tính ra giá thực mua cuối cùng (`net_price` hiệu dụng).
   * Lọc nhiễu, loại bỏ các giá bất thường lệch quá 50% (`is_suspicious`).
   * Chuẩn hóa trạng thái kho hàng của đối thủ (như `oos`, `soldout`) về định dạng chuẩn duy nhất là `OUT_OF_STOCK` hoặc `IN_STOCK`.
@@ -261,7 +261,7 @@ Cơ chế ReAct được thể hiện qua các bước chạy tuần tự của 
 **Trả lời:**
 Nếu trong buổi demo bạn bắt buộc phải thực hiện cào dữ liệu thật từ các trang web/sàn đối thủ, hãy thực hiện theo đúng các chỉ dẫn sau:
 
-1. **Cấu hình biến môi trường**: Mở tệp tin [.env](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/.env) ở thư mục gốc và thay đổi hai dòng:
+1. **Cấu hình biến môi trường**: Tạo/mở tệp `.env` từ mẫu [.env.example](../.env.example) ở thư mục gốc và cập nhật hai dòng:
    ```env
    ENABLE_REAL_SCRAPING=True
    APIFY_API_TOKEN=apify_api_your_token_value_here

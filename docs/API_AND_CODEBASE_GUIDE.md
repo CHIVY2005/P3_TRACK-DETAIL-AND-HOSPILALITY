@@ -1,13 +1,13 @@
 # API & Codebase Guide — Guardian Pricing OS (`AABW26-RHP3`)
 
 ## 1. Backend Entrypoint & Routers (`backend/app/main.py`)
-FastAPI mounts all routers under `/api/v1`:
+FastAPI mounts 5 core routers under `/api/v1` and `sync` under `/api`:
 - `products` (`routes/products.py`) — Catalog CRUD, `POST /api/v1/products/import-dataset` (CSV/JSON dynamic ingestion)
 - `pricing` (`routes/pricing.py`) — CPI indices, channel comparisons, business KPIs
 - `alerts` (`routes/alerts.py`) — Underprice/overprice/severe-undercut alerts
 - `scraper` (`routes/scraper.py`) — On-demand hybrid scraping triggers
 - `agent` (`routes/agent.py`) — `POST /api/v1/agent/run`, `GET /api/v1/agent/runtime-status`, `AgentTask` & `AgentAction` HITL approval/rejection
-- `sync` (`routes/sync.py`) — Demo seed & catalog synchronization
+- `sync` (`routes/sync.py`) — Single-SKU live price synchronization (`POST /api/sync-price/{barcode}`); demo catalog seeding is exposed at `POST /api/v1/products/seed-demo` in `routes/products.py`
 
 ## 2. Database Schema (`backend/app/db/models.py`)
 - `Product` — Master SKU catalog (`barcode` stored as string to preserve EAN-13 leading zeros, `guardian_price`, `cost_price`)

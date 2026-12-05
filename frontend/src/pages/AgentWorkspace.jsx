@@ -76,17 +76,10 @@ function AgentWorkspace() {
           }
         }
       }
-      if (actionsRes) {
-        setActions(actionsRes.data)
-      }
-      if (briefingRes) {
-        setBriefing(briefingRes.data)
-      }
-      if (runtimeRes) {
-        setRuntimeStatus(runtimeRes.data)
-        if (runtimeRes.data?.agent?.is_running) {
+      if (runtimeRes.status === 'fulfilled') {
+        if (nextRuntime?.agent?.is_running) {
           setRunning(true)
-        } else if (!tasksRes?.data?.some((task) => task.status === 'Running' || task.status === 'Pending')) {
+        } else if (!nextTasks.some((task) => task.status === 'Running' || task.status === 'Pending')) {
           setRunning(false)
         }
       }

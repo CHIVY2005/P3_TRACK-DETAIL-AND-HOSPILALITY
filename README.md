@@ -6,8 +6,8 @@
 >
 > **Interactive Architecture & Onboarding:** Explore the **[Living Knowledge Map (`docs/KNOWLEDGE_MAP.md`)](docs/KNOWLEDGE_MAP.md)** for a clickable Mermaid neural graph, a 15-minute onboarding path, and a 3-level collapsible breakdown of every module and formula.
 
-[![Project Code](https://img.shields.io/badge/Project%20Code-AABW26--RHP3-0A66C2?style=flat-square)](https://github.com/Duy-DS/guardian-pricing-os)
-[![Event](https://img.shields.io/badge/Agentic%20AI%20Build%20Week-2026%20(Problem%203)-6366F1?style=flat-square)](docs/PROJECT_SPECIFICATION.md)
+[![Project Code](https://img.shields.io/badge/Project%20Code-AABW26--RHP3-0A66C2?style=flat-square)](https://github.com/CHIVY2005/P3_TRACK-DETAIL-AND-HOSPILALITY)
+[![Event](https://img.shields.io/badge/Agentic%20AI%20Build%20Week-2026%20%28Problem%203%29-6366F1?style=flat-square)](docs/PROJECT_SPECIFICATION.md)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](backend/requirements.txt)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend%20%3A8001-009688?style=flat-square&logo=fastapi&logoColor=white)](backend/app/main.py)
 [![React + Vite](https://img.shields.io/badge/React%2018%20%2B%20Vite-Frontend%20%3A3000-61DAFB?style=flat-square&logo=react&logoColor=black)](frontend/package.json)
@@ -16,7 +16,9 @@
 
 ![GUARDIAN Mission Control Overview](assets/mission_control_overview.png)
 ![GUARDIAN C4 & Multi-Agent Architecture](assets/architecture_multi_agent.png)
-<!-- TODO: Bổ sung ảnh sơ đồ kiến trúc C4 tĩnh (assets/c4_architecture.png), ảnh chụp Langfuse Trace UI (assets/langfuse_trace.png) và Power BI Executive Dashboard (assets/powerbi_dashboard.png) khi hoàn thiện bộ ảnh portfolio. -->
+![GUARDIAN HITL Agent Workspace](assets/hitl_agent_workspace.png)
+![GUARDIAN Langfuse Trace Audit](assets/langfuse_trace_audit.png)
+![GUARDIAN Power BI Executive Dashboard](assets/powerbi_executive_dashboard.png)
 
 ---
 

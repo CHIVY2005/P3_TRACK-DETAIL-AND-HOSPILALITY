@@ -35,14 +35,14 @@ Trong môi trường thương mại điện tử cạnh tranh cao, đối thủ 
 ```text
 guardian-pricing-os/
 ├── .agent/                  # Governance: ADR-001, ADR-002, Coding Standards, System Spec
-├── assets/                  # Visual assets (mission_control_overview.png)
+├── assets/                  # Visual assets (architecture_multi_agent, mission_control_overview, hitl_agent_workspace, langfuse_trace_audit, powerbi_executive_dashboard)
 ├── backend/
 │   ├── app/
 │   │   ├── agents/          # orchestrator/, market_observer/, margin_guardian/, supplier_negotiator/, shared/
 │   │   ├── db/              # session.py, models.py
 │   │   ├── routes/          # products.py, pricing.py, alerts.py, scraper.py, agent.py, sync.py
-│   │   ├── scraper/         # scraper_engine.py, platform_mappers.py
-│   │   ├── services/        # cpi_calculator, data_quality, channel_intelligence, business_kpis, data_ingestion, ...
+│   │   ├── scraper/         # scraper_engine.py
+│   │   ├── services/        # platform_mappers, cpi_calculator, data_quality, channel_intelligence, business_kpis, data_ingestion, ...
 │   │   ├── config.py        # BaseSettings + config.json + scrape_cost_per_platform
 │   │   ├── schemas.py       # Pydantic v2 schemas
 │   │   └── main.py          # FastAPI app, CORS, GZip, router registration, lifecycle hooks

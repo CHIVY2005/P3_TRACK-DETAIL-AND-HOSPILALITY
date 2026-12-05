@@ -1,0 +1,7 @@
+id,task_id,product_id,action_type,description,status,created_at
+1,1,183,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08
+2,1,195,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08
+3,1,176,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08
+4,1,193,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08
+5,1,19,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08
+6,1,148,SUPPLIER_EMAIL_DRAFT,Generated a supplier cost-protection draft to defend margin.,Pending,2026-12-05T10:14:08

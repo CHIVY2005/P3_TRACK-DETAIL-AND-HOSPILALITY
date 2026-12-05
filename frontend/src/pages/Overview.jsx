@@ -54,7 +54,7 @@ function Overview() {
       if (!getCache('overview')) setLoading(true)
       const results = await Promise.allSettled([
         axios.get(`${API_BASE_URL}/pricing/overview`),
-        axios.get(`${API_BASE_URL}/alerts`),
+        axios.get(`${API_BASE_URL}/alerts/`),
         axios.get(`${API_BASE_URL}/agent/briefing?limit=5`),
         axios.get(`${API_BASE_URL}/agent/actions?limit=5`),
         axios.get(`${API_BASE_URL}/pricing/channel-index`),
