@@ -8,9 +8,15 @@ from app.db import models
 from app.services.channel_intelligence import MONITORED_CHANNELS, get_latest_channel_observations
 
 
-def assess_product_data_quality(db: Session, product: models.Product) -> Dict[str, object]:
+def assess_product_data_quality(
+    db: Session,
+    product: models.Product,
+    observations: Optional[List[models.CompetitorPrice]] = None,
+    links: Optional[List[models.CompetitorLink]] = None,
+) -> Dict[str, object]:
     """Score the evidence behind one product decision using observable signals only."""
-    observations = get_latest_channel_observations(db, product_id=product.id)
+    if observations is None:
+        observations = get_latest_channel_observations(db, product_id=product.id)
     valid_observations = [
         row for row in observations if _is_valid_observation(row, product.guardian_price)
     ]
@@ -19,9 +25,10 @@ def assess_product_data_quality(db: Session, product: models.Product) -> Dict[st
         row for row in valid_observations
         if _age_hours(row.scraped_at, now) <= settings.PRICING_FRESHNESS_HOURS
     ]
-    links = db.query(models.CompetitorLink).filter(
-        models.CompetitorLink.product_id == product.id
-    ).all()
+    if links is None:
+        links = db.query(models.CompetitorLink).filter(
+            models.CompetitorLink.product_id == product.id
+        ).all()
 
     configured_channel_count = len(MONITORED_CHANNELS)
     observed_channels = {row.competitor_name for row in observations}

@@ -4,7 +4,10 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.db import models
-from app.agents.market_observer.market_observer_agent import build_alert_decision_contexts
+from app.agents.market_observer.market_observer_agent import (
+    build_alert_decision_contexts,
+    run_market_observer_cycle,
+)
 from app.agents.market_observer.market_observer_tools import refresh_market_prices
 from app.agents.margin_guardian.margin_guardian_agent import run_margin_guardian_for_alert
 from app.agents.shared.runtime_support import get_langfuse_client, set_active_agent, update_live_runtime

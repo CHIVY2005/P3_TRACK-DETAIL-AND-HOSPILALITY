@@ -13,6 +13,7 @@ from app.agents.shared.runtime_support import flush_langfuse, get_langfuse_clien
 from app.services.agent_engine import build_alert_decision_context
 from app.agents.market_observer.market_observer_agent import build_alert_decision_contexts
 from app.services.agent_runtime import create_agent_task, get_agent_runtime_status, is_agent_running, run_agent_task
+from app.services.business_kpis import build_business_kpis
 from app.services.channel_intelligence import build_channel_intelligence
 from app.agents.market_observer.market_observer_tools import get_latest_channel_observations
 from app.services.cpi_calculator import calculate_cpi_for_product
