@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { Database, RefreshCw, Save, SlidersHorizontal, UploadCloud } from 'lucide-react'
 import { API_BASE_URL } from '../api.js'
+import { clearCache } from '../dataCache.js'
 
 function Configuration() {
   const [underpriceThreshold, setUnderpriceThreshold] = useState(10)
@@ -39,6 +40,7 @@ function Configuration() {
         min_margin: minMargin / 100.0,
         custom_instruction: customInstruction,
       })
+      clearCache()
       alert('Agent configuration saved successfully.')
     } catch (err) {
       alert('Unable to save the configuration.')
@@ -62,6 +64,7 @@ function Configuration() {
       const res = await axios.post(`${API_BASE_URL}/products/import-dataset`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
+      clearCache()
       alert(res.data.message)
       setDatasetFile(null)
       const input = document.getElementById('dataset-file-input')
@@ -82,6 +85,7 @@ function Configuration() {
     try {
       setSeeding(true)
       const res = await axios.post(`${API_BASE_URL}/products/seed-demo`)
+      clearCache()
       alert(res.data.message)
     } catch (err) {
       alert(err.response?.data?.detail || 'Unable to seed demo dataset.')

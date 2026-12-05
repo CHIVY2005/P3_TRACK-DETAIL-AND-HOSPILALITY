@@ -89,9 +89,13 @@ def get_overview_stats(db: Session = Depends(get_db)):
     cpi_values = [idx.competitor_index for idx in indices]
     average_cpi = sum(cpi_values) / len(cpi_values) if cpi_values else 100.0
 
-    # Count under/overpriced based on standard 90/110 thresholds
-    underpriced_sku = sum(1 for cpi in cpi_values if cpi < 90.0)
-    overpriced_sku = sum(1 for cpi in cpi_values if cpi > 110.0)
+    # Count under/overpriced dynamically from configured thresholds
+    from app.config import get_agent_config
+    cfg = get_agent_config()
+    underprice_cutoff = (1.0 - float(cfg.get("underprice_threshold", 0.10))) * 100.0
+    overprice_cutoff = (1.0 + float(cfg.get("overprice_threshold", 0.10))) * 100.0
+    underpriced_sku = sum(1 for cpi in cpi_values if cpi < underprice_cutoff)
+    overpriced_sku = sum(1 for cpi in cpi_values if cpi > overprice_cutoff)
 
     # 3. Fetch active high-severity alerts
     high_alerts_count = db.query(models.Alert).filter(

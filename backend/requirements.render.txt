@@ -4,6 +4,7 @@
 fastapi>=0.100.0
 uvicorn[standard]>=0.22.0
 sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.6
 pydantic>=2.0
 pydantic-settings>=2.0
 python-dotenv>=1.0.0
@@ -11,6 +12,11 @@ python-multipart>=0.0.6
 requests>=2.31.0
 beautifulsoup4>=4.12.0
 httpx>=0.24.0
+
+# Workflow, observability, and async loop support
+langgraph>=0.0.10
+langfuse>=3.0.0
+nest-asyncio>=1.5.0
 
 # Cao that qua Apify (Shopee/Lazada). Goi nhe, KHONG can trinh duyet.
 # Hasaki (BrightData) va Pharmacity chi dung `requests` o tren -> khong can them dep.

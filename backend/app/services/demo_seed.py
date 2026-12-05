@@ -2,6 +2,7 @@ import csv
 import os
 from datetime import datetime, timezone
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import models
@@ -98,6 +99,11 @@ def seed_demo_dataset(db: Session) -> dict:
         )
         imported_links += 1
     db.commit()
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        db.execute(
+            text("SELECT setval(pg_get_serial_sequence('products', 'id'), COALESCE(MAX(id), 1)) FROM products;")
+        )
+        db.commit()
 
     calculate_all_cpi(db)
 

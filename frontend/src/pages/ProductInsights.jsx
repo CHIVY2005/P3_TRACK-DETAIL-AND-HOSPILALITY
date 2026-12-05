@@ -268,6 +268,7 @@ function ProductInsights() {
                       <Line type="monotone" dataKey="TikTok Shop" stroke="#111827" strokeWidth={1.5} dot={{ r: 3 }} />
                       <Line type="monotone" dataKey="GrabMart" stroke="#0f9f72" strokeWidth={1.5} dot={{ r: 3 }} />
                       <Line type="monotone" dataKey="Hasaki" stroke="#9b7c00" strokeWidth={1.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="Pharmacity" stroke="#16a34a" strokeWidth={1.5} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -313,6 +314,9 @@ const SEARCH_TEMPLATES = {
 }
 
 function buildSourceUrl(competitorName, productName, storedUrl) {
+  if (storedUrl && /^https?:\/\//i.test(storedUrl) && !storedUrl.includes('/search?q=')) {
+    return storedUrl
+  }
   const template = SEARCH_TEMPLATES[competitorName]
   if (template && productName) {
     return `${template}${encodeURIComponent(productName)}`
@@ -331,7 +335,14 @@ function getChartData(productDetail, rangeDays = 7) {
   // Chỉ giữ các bản ghi trong cửa sổ rangeDays gần nhất tính từ lần scrape mới nhất.
   const latestTime = parseTs(sortedRows[sortedRows.length - 1].scraped_at).getTime()
   const windowStart = latestTime - rangeDays * 24 * 60 * 60 * 1000
-  const rows = sortedRows.filter((row) => parseTs(row.scraped_at).getTime() >= windowStart)
+  const rows = sortedRows.filter(
+    (row) =>
+      parseTs(row.scraped_at).getTime() >= windowStart &&
+      !row.is_suspicious &&
+      row.stock_status !== 'OUT_OF_STOCK' &&
+      row.net_price != null &&
+      row.net_price > 0
+  )
 
   // range = 1 ngày: gom theo giờ:phút (intraday) để thấy từng lần scrape.
   // range > 1 ngày: gom theo ngày, giữ giá cuối cùng trong ngày.

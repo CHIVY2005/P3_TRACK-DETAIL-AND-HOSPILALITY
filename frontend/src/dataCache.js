@@ -13,3 +13,11 @@ export function getCache(key) {
 export function setCache(key, value) {
   store.set(key, value)
 }
+
+export function clearCache(key = null) {
+  if (key) {
+    store.delete(key)
+  } else {
+    store.clear()
+  }
+}

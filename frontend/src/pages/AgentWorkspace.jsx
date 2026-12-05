@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import { Bot, CheckCircle2, ExternalLink, Mail, Send, Sparkles, Terminal, Wrench, XCircle } from 'lucide-react'
 import { API_BASE_URL } from '../api.js'
-import { getCache, setCache } from '../dataCache.js'
+import { clearCache, getCache, setCache } from '../dataCache.js'
 
 function AgentWorkspace() {
   const cached = getCache('agentWorkspace')
@@ -29,40 +29,50 @@ function AgentWorkspace() {
 
   const fetchHistory = async () => {
     try {
-      const [tasksRes, actionsRes, briefingRes, runtimeRes, configRes] = await Promise.all([
+      const results = await Promise.allSettled([
         axios.get(`${API_BASE_URL}/agent/tasks?limit=10`),
         axios.get(`${API_BASE_URL}/agent/actions?limit=50`),
         axios.get(`${API_BASE_URL}/agent/briefing?limit=4`),
         axios.get(`${API_BASE_URL}/agent/runtime-status`),
-        axios.get(`${API_BASE_URL}/agent/config`).catch(() => null),
+        axios.get(`${API_BASE_URL}/agent/config`),
       ])
 
-      if (configRes?.data?.min_margin != null) {
-        setFloorPct(configRes.data.min_margin * 100)
+      const [tasksRes, actionsRes, briefingRes, runtimeRes, configRes] = results
+      const prev = getCache('agentWorkspace') || {}
+      const nextTasks = tasksRes.status === 'fulfilled' ? tasksRes.value.data : (prev.tasks ?? [])
+      const nextActions = actionsRes.status === 'fulfilled' ? actionsRes.value.data : (prev.actions ?? [])
+      const nextBriefing = briefingRes.status === 'fulfilled' ? briefingRes.value.data : (prev.briefing ?? null)
+      const nextRuntime = runtimeRes.status === 'fulfilled' ? runtimeRes.value.data : (prev.runtimeStatus ?? null)
+      const nextFloorPct =
+        configRes.status === 'fulfilled' && configRes.value?.data?.min_margin != null
+          ? configRes.value.data.min_margin * 100
+          : floorPct
+
+      if (configRes.status === 'fulfilled' && configRes.value?.data?.min_margin != null) {
+        setFloorPct(nextFloorPct)
       }
-      setTasks(tasksRes.data)
-      setActions(actionsRes.data)
-      setBriefing(briefingRes.data)
-      setRuntimeStatus(runtimeRes.data)
+      setTasks(nextTasks)
+      setActions(nextActions)
+      setBriefing(nextBriefing)
+      setRuntimeStatus(nextRuntime)
       setCache('agentWorkspace', {
-        tasks: tasksRes.data,
-        actions: actionsRes.data,
-        briefing: briefingRes.data,
-        runtimeStatus: runtimeRes.data,
-        activeTask: tasksRes.data[0] ?? null,
-        floorPct: configRes?.data?.min_margin != null ? configRes.data.min_margin * 100 : floorPct,
+        tasks: nextTasks,
+        actions: nextActions,
+        briefing: nextBriefing,
+        runtimeStatus: nextRuntime,
+        activeTask: nextTasks[0] ?? null,
+        floorPct: nextFloorPct,
       })
 
-      if (tasksRes) {
-        setTasks(tasksRes.data)
-        const active = tasksRes.data.find((task) => task.status === 'Running' || task.status === 'Pending')
+      if (tasksRes.status === 'fulfilled') {
+        const active = nextTasks.find((task) => task.status === 'Running' || task.status === 'Pending')
         if (active) {
           setActiveTask(active)
           setRunning(true)
         } else {
           setRunning(false)
-          if (tasksRes.data.length > 0) {
-            setActiveTask(tasksRes.data[0])
+          if (nextTasks.length > 0) {
+            setActiveTask(nextTasks[0])
           }
         }
       }
@@ -163,8 +173,9 @@ function AgentWorkspace() {
 
   const handleApproveAction = async (actionId) => {
     try {
-      await axios.post(`${API_BASE_URL}/agent/actions/${actionId}/approve`)
-      alert('Price match approved and applied to Guardian pricing.')
+      const res = await axios.post(`${API_BASE_URL}/agent/actions/${actionId}/approve`)
+      clearCache()
+      alert(res.data?.message || 'Action approved.')
       fetchHistory()
     } catch (err) {
       alert(err.response?.data?.detail || 'Error while approving the action.')
@@ -173,8 +184,9 @@ function AgentWorkspace() {
 
   const handleRejectAction = async (actionId) => {
     try {
-      await axios.post(`${API_BASE_URL}/agent/actions/${actionId}/reject`)
-      alert('Action rejected and the related alert was dismissed.')
+      const res = await axios.post(`${API_BASE_URL}/agent/actions/${actionId}/reject`)
+      clearCache()
+      alert(res.data?.message || 'Action rejected and the related alert was dismissed.')
       fetchHistory()
     } catch (err) {
       alert(err.response?.data?.detail || 'Error while rejecting the action.')
@@ -447,7 +459,8 @@ function AgentWorkspace() {
                         </button>
                       ) : null}
 
-                      {action.status === 'Pending' && action.action_type === 'AUTO_PRICE_MATCH' ? (
+                      {action.status === 'Pending' &&
+                      (action.action_type === 'AUTO_PRICE_MATCH' || action.action_type === 'SUPPLIER_EMAIL_DRAFT') ? (
                         <div className="action-approval-row">
                           <button className="btn btn-accent btn-compact" onClick={() => handleApproveAction(action.id)}>
                             <CheckCircle2 size={14} />
@@ -523,16 +536,18 @@ function AgentWorkspace() {
               <button className="btn btn-secondary" onClick={() => setShowEmailModal(false)}>
                 Close
               </button>
-              <button
-                className="btn btn-accent"
-                onClick={() => {
-                  alert('Draft marked as ready for supplier outreach.')
-                  setShowEmailModal(false)
-                }}
-              >
-                <Send size={14} />
-                Mark ready
-              </button>
+              {selectedAction.status === 'Pending' ? (
+                <button
+                  className="btn btn-accent"
+                  onClick={async () => {
+                    await handleApproveAction(selectedAction.id)
+                    setShowEmailModal(false)
+                  }}
+                >
+                  <Send size={14} />
+                  Approve &amp; Mark ready
+                </button>
+              ) : null}
             </div>
           </div>
         </div>

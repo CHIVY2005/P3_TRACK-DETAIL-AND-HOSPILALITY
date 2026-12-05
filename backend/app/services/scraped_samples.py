@@ -48,13 +48,13 @@ def load_branch_scrape_samples(db: Session) -> List[dict]:
 
     datasets = [
         {
-            "path": os.path.join(project_root, "dataset_shopee-scraper_2026-07-06_05-01-14-978.json"),
+            "path": os.path.join(project_root, "data", "raw", "dataset_shopee-scraper_2026-07-06_05-01-14-978.json"),
             "source": "branch_of_Duy",
             "platform": "Shopee",
             "kind": "real_sample",
         },
         {
-            "path": os.path.join(project_root, "dataset_shopee-scraper_2026-07-06_04-32-31-501.json"),
+            "path": os.path.join(project_root, "data", "raw", "dataset_shopee-scraper_2026-07-06_04-32-31-501.json"),
             "source": "branch_of_Duy",
             "platform": "Shopee",
             "kind": "mock_batch",

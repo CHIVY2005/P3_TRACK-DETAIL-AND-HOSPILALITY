@@ -31,7 +31,7 @@ import {
   X,
 } from 'lucide-react'
 import { API_BASE_URL, API_ORIGIN } from '../api.js'
-import { getCache, setCache } from '../dataCache.js'
+import { clearCache, getCache, setCache } from '../dataCache.js'
 
 function Overview() {
   const cached = getCache('overview')
@@ -144,6 +144,7 @@ function Overview() {
     try {
       setSeedingDemo(true)
       await axios.post(`${API_BASE_URL}/products/seed-demo`)
+      clearCache()
       await fetchData()
     } catch (err) {
       setLoadError(err.response?.data?.detail || `Unable to initialize the demo catalog at ${API_ORIGIN}.`)

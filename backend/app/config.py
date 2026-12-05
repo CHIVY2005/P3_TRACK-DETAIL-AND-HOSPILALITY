@@ -72,7 +72,11 @@ class Settings(BaseSettings):
         # even when a remote DB_URL is present. Set USE_SQLITE=False to use Supabase.
         if self.USE_SQLITE:
             backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            db_path = os.path.join(backend_dir, "guardian.db")
+            configured_path = (self.SQLITE_DB_PATH or "").strip()
+            if configured_path:
+                db_path = configured_path if os.path.isabs(configured_path) else os.path.join(backend_dir, configured_path)
+            else:
+                db_path = os.path.join(backend_dir, "guardian.db")
             return f"sqlite:///{db_path}"
 
         # Otherwise a full connection string (Neon/Supabase) wins over the split fields.

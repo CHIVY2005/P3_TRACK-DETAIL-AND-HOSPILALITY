@@ -653,8 +653,10 @@ async def scrape_competitor_prices_for_product_async(
 
     new_prices = []
     for competitor, price_data in zip(COMPETITORS, fetched):
-        # A channel that raised is not fatal: fall back to the simulator.
+        # A channel that raised is not fatal: fall back to the simulator (free: 0.0 VND).
+        is_simulated = force_simulation
         if isinstance(price_data, Exception) or not price_data:
+            is_simulated = True
             link = links[competitor]
             price_data = simulate_competitor_price(
                 product.guardian_price, competitor, product.barcode, link.url if link else None
@@ -678,7 +680,7 @@ async def scrape_competitor_prices_for_product_async(
             voucher_details=price_data["voucher_details"],
             promo_mechanics=price_data["promo_mechanics"],
             url=price_data["url"],
-            scrape_cost=get_scrape_cost_for(competitor),
+            scrape_cost=0.0 if is_simulated else get_scrape_cost_for(competitor),
             scraped_at=datetime.now(timezone.utc)
         )
         db.add(price_record)
