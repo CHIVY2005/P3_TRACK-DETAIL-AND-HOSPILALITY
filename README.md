@@ -57,7 +57,7 @@ flowchart TB
 
 ### Key Architecture Decision Records (`.agent/architecture/`)
 - **[ADR-001: Hybrid Agentic Pricing & HITL Safety Gate](.agent/architecture/ADR-001-hybrid-agentic-pricing.md):** Uses a structured `Perceive → Reason → Act → Verify` loop where `MarginGuardianAgent` evaluates deterministic margin floors (`min_margin`) and queues `AgentAction` records (`Pending` → `Approved` / `Rejected`) instead of allowing autonomous price overwrites.
-- **[ADR-002: Defensive Hybrid Scraping](.agent/architecture/ADR-002-defensive-scraping.md):** Routes `Hasaki` and `Pharmacity` to zero-cost public JSON APIs, `Shopee` / `Lazada` / `TikTok Shop` / `GrabMart` to Apify/Playwright/Crawl4AI, and falls back deterministically to `mock_scraper.py` so the platform remains 100% operational even under anti-bot blocks.
+- **[ADR-002: Defensive Hybrid Scraping](.agent/architecture/ADR-002-defensive-scraping.md):** Routes `Hasaki` and `Pharmacity` to zero-cost public JSON APIs, `Shopee` / `Lazada` / `TikTok Shop` / `GrabMart` to Apify/Playwright/Crawl4AI, and falls back deterministically to `simulate_competitor_price` in `backend/app/scraper/scraper_engine.py` so the platform remains 100% operational even under anti-bot blocks.
 
 ```mermaid
 flowchart LR
@@ -91,15 +91,15 @@ flowchart LR
 | Pipeline Stage | Core Modules | Key Logic, Thresholds & SLAs |
 |---|---|---|
 | **Data Ingestion & Link Discovery** | `services/data_ingestion.py`, `services/platform_mappers.py`, `services/link_discovery.py` | Preserves EAN-13 `barcode` as `str`; maps `FIELD_ALIASES` & `PLATFORM_URL_FIELDS` across 6 channels (1,200 links); extracts voucher amounts via regex (`30k` → `30,000 VND`) and computes `net_price`. |
-| **Hybrid Scraper & Anomaly Filter** | `scraper/scraper_engine.py`, `scraper/mock_scraper.py`, `services/data_quality.py` | Executes Public API / Apify / Playwright + deterministic fallback; excludes `OUT_OF_STOCK`; flags **`> 50%`** price jumps as `is_suspicious`; scores `data_quality_pct` against **`24h`** freshness SLA (`PRICING_FRESHNESS_HOURS = 24`). |
+| **Hybrid Scraper & Anomaly Filter** | `scraper/scraper_engine.py`, `services/data_quality.py`, `services/cpi_calculator.py` | Executes Public API / Apify / Playwright + deterministic `simulate_competitor_price` fallback; excludes `OUT_OF_STOCK`; flags **`> 50%`** price jumps as `is_suspicious` (`check_price_anomaly`); scores `data_quality_pct` against **`24h`** freshness SLA (`PRICING_FRESHNESS_HOURS = 24`). |
 | **Net Price & CPI Engine** | `services/channel_intelligence.py`, `services/cpi_calculator.py`, `services/business_kpis.py` | Computes `CPI = (guardian_price / avg_competitor_net_price) * 100`; triggers `Overpriced` / `Underpriced` alerts at **`±10%`** (`0.10`); flags `Competitor Undercutting` as `High` severity when undercut **`> 20%`**. |
 | **Hybrid 4-Agent Orchestration** | `agents/orchestrator/agent_orchestrator.py`, `agents/market_observer/`, `agents/margin_guardian/`, `agents/supplier_negotiator/` | `Perceive → Reason → Act`: `MarketObserver` selects clean reference price; `MarginGuardian` checks `margin_if_matched_pct >= min_margin` (`15%` default) → branches to **`AUTO_PRICE_MATCH`** or hands off to `SupplierNegotiator` (queries `backend/data/knowledge/supplier_policies.txt`) → **`SUPPLIER_EMAIL_DRAFT`**. |
 | **HITL Governance, Langfuse & BI** | `services/agent_runtime.py`, `routes/agent.py`, `agents/shared/runtime_support.py`, `powerbi/README.md` | Queues all proposals as `Pending` in `agent_actions`; `approve` updates `guardian_price` & recalculates CPI; wraps runs in Langfuse root spans; feeds Power BI Star Schema. |
 
 ```mermaid
 flowchart LR
-    Ingest["data_ingestion.py<br/>platform_mappers.py<br/>link_discovery.py"] --> Scraper["scraper_engine.py<br/>mock_scraper.py<br/>data_quality.py (>50% filter, 24h SLA)"]
-    Scraper --> CPI["channel_intelligence.py<br/>cpi_calculator.py (±10% CPI, >20% undercut)<br/>business_kpis.py"]
+    Ingest["data_ingestion.py<br/>platform_mappers.py<br/>link_discovery.py"] --> Scraper["scraper_engine.py<br/>simulate_competitor_price fallback<br/>data_quality.py (24h SLA)"]
+    Scraper --> CPI["channel_intelligence.py<br/>cpi_calculator.py (>50% filter, ±10% CPI, >20% undercut)<br/>business_kpis.py"]
     CPI --> Orch["agent_orchestrator.py<br/>+ market_observer_agent.py"]
     Orch --> Margin["margin_guardian_agent.py<br/>(margin_if_matched_pct vs min_margin)"]
     Margin -- ">= 15% (Match)" --> Match["AgentAction: AUTO_PRICE_MATCH<br/>(status = Pending)"]
@@ -117,32 +117,32 @@ flowchart LR
 ```text
 guardian-pricing-os/
 ├── .agent/                      # AI governance: ADRs, coding standards, AABW26-RHP3 system spec
-├── assets/                      # Visual portfolio assets (mission_control_overview.png)
+├── assets/                      # 5 visual portfolio PNGs (architecture, overview, HITL workspace, Langfuse trace, Power BI)
 ├── backend/
 │   ├── app/
 │   │   ├── agents/              # orchestrator/, market_observer/, margin_guardian/, supplier_negotiator/, shared/
 │   │   ├── db/                  # models.py (7 SQLAlchemy tables), session.py (SQLite WAL / PostgreSQL)
 │   │   ├── routes/              # products.py, pricing.py, alerts.py, scraper.py, agent.py, sync.py
-│   │   ├── scraper/             # scraper_engine.py, mock_scraper.py
+│   │   ├── scraper/             # scraper_engine.py (live connectors + deterministic simulate_competitor_price fallback)
 │   │   ├── services/            # cpi_calculator, data_quality, channel_intelligence, business_kpis, ...
 │   │   ├── config.py            # BaseSettings, config.json loader, scrape_cost_per_platform
 │   │   ├── schemas.py           # Pydantic v2 schemas
 │   │   └── main.py              # FastAPI entrypoint (:8001)
-│   ├── data/                    # config.json, knowledge/supplier_policies.txt, test fixtures
+│   ├── data/                    # config.json, knowledge/supplier_policies.txt
 │   ├── pytest.ini               # Pytest root configuration
-│   └── tests/                   # conftest.py, unit/ (5 suites), integration/ (5 suites)
+│   └── tests/                   # conftest.py, unit/ (5 suites), integration/ (6 suites)
 ├── configs/                     # Centralized YAML rules (pricing_rules.yaml, channels.yaml)
 ├── data/
 │   ├── raw/                     # Immutable raw Shopee scraper JSON dumps
 │   ├── processed/               # sku_master.csv (200 SKUs), competitor_mock.csv (8,400 rows), five_sku_dataset.json
 │   └── metadata/                # channel_inventory.csv (6 channels × 200 SKUs = 1,200 links)
-├── docs/                        # SRS/SDD, Knowledge Map, Architecture, QA, archive/, templates
+├── docs/                        # SRS/SDD, Knowledge Map, Architecture, QA, reports/, dev-logs/, archive/
 ├── frontend/
 │   ├── src/                     # App.jsx, api.js, dataCache.js, index.css, pages/ (5 Mission Control views)
 │   ├── vite.config.js           # Vite dev server (:3000)
 │   └── vercel.json              # Vercel SPA deployment config
-├── powerbi/                     # Star Schema & DAX KPI guide (README.md)
-├── scripts/                     # generate_mock_data.py, verify_langfuse_tracing.py, test_*.py
+├── powerbi/                     # Star Schema & DAX KPI package (README.md, dax_measures.dax, data/*.csv)
+├── scripts/                     # generate_mock_data.py, export_powerbi_star_schema.py, verify_langfuse_tracing.py, test_*.py
 ├── AGENTS.md                    # Workspace boundaries & Conventional Commits rules
 ├── docker-compose.yml           # PostgreSQL 15 (:5432), Redis 7 (:6379), pgAdmin (:8080)
 ├── netlify.toml                 # Netlify frontend build config
@@ -152,36 +152,38 @@ guardian-pricing-os/
 
 ### 2. Quickstart & Local Operations
 
-```bash
-# 1. Configure environment variables
-cp .env.example .env
+#### Step 1 — Environment Configuration
+- **Linux / macOS / Git Bash:** `cp .env.example .env`
+- **Windows PowerShell:** `Copy-Item .env.example .env`
+- **Defaults (`Zero-Config Local Demo`):** `.env.example` defaults to `USE_SQLITE=True` and `AUTO_SEED_DEMO=True` (auto-seeds all 200 SKUs and 8,400 historical records on first boot). Optional keys: `APIFY_API_TOKEN` (live Shopee/Lazada scraping) and `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` (live Langfuse tracing).
+- **Frontend API Target (`frontend/.env`):** Ensure `VITE_API_ORIGIN=http://127.0.0.1:8001` is set in `frontend/.env`.
 
-# 2. One-command startup (installs missing deps, boots FastAPI :8001 & Vite :3000)
+#### Step 2 — Option A: One-Command Startup (`Linux / macOS / Git Bash`)
+```bash
+# Installs missing dependencies if needed, then boots FastAPI (:8001) & Vite (:3000)
 ./start.sh
 ```
 
-<details>
-<summary>Manual Startup, Optional PostgreSQL (Docker), and Langfuse Verification</summary>
-
+#### Step 2 — Option B: Manual Startup (`Windows PowerShell` & `Linux/macOS`)
 ```bash
-# Start Backend (:8001) with SQLite WAL default
+# 1. Backend (:8001) — Create/activate venv & launch FastAPI
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1  |  Linux/macOS: source .venv/bin/activate
+pip install -r backend/requirements.txt
 cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+# Verify Swagger UI at http://127.0.0.1:8001/docs
 
-# Start Frontend (:3000)
+# 2. Frontend (:3000) — In a second terminal
 cd frontend
 npm install
 npm run dev
+# Open Mission Control at http://localhost:3000
 
-# Optional: Boot PostgreSQL (:5432), Redis (:6379), and pgAdmin (:8080)
+# 3. Optional: Boot PostgreSQL (:5432), Redis (:6379), and pgAdmin (:8080)
+# Set USE_SQLITE=False in .env first
 docker compose up -d
-
-# Verify Langfuse end-to-end tracing against running backend
-python scripts/verify_langfuse_tracing.py
 ```
-
-</details>
 
 ### 3. REST API Endpoints (`FastAPI :8001`)
 
@@ -194,16 +196,33 @@ python scripts/verify_langfuse_tracing.py
 | `agent.py` | `/api/v1/agent` | `POST /run`, `GET /briefing`, `GET /tasks`, `GET /tasks/{task_id}`, `GET /actions`, `POST /actions/{action_id}/approve`, `POST /actions/{action_id}/reject`, `GET /config`, `POST /config`, `GET /runtime-status`, `GET /kpis` |
 | `sync.py` | `/api` | `POST /sync-price/{barcode}` |
 
-### 4. Quality Assurance (`pytest`)
-Tests are partitioned into `backend/tests/unit/` (5 suites) and `backend/tests/integration/` (5 suites) with shared SQLite in-memory fixtures in `backend/tests/conftest.py`:
+### 4. Testing, Observability & Verification
 
-```bash
-cd backend
-python -m pytest
-```
+1. **Automated Backend Test Suite (`pytest`):**
+   **11 test suites / 19 automated tests (`19 passed`)** partitioned into `backend/tests/unit/` (5 suites) and `backend/tests/integration/` (6 suites, including full-app `TestClient(app.main:app)` E2E coverage) using isolated SQLite in-memory fixtures (`backend/tests/conftest.py`):
+   ```bash
+   cd backend
+   python -m pytest -v
+   ```
+   - **Unit (`backend/tests/unit/`):** `test_agent_decisions.py`, `test_business_kpis.py`, `test_channel_intelligence.py`, `test_ingestion_and_mapping.py`, `test_startup_bootstrap.py`
+   - **Integration (`backend/tests/integration/`):** `test_agent_actions.py`, `test_alert_routes.py`, `test_demo_seed.py`, `test_full_app_endpoints.py`, `test_live_runtime.py`, `test_product_routes.py`
 
-- **Unit (`backend/tests/unit/`):** `test_agent_decisions.py`, `test_business_kpis.py`, `test_channel_intelligence.py`, `test_ingestion_and_mapping.py`, `test_startup_bootstrap.py`
-- **Integration (`backend/tests/integration/`):** `test_agent_actions.py`, `test_alert_routes.py`, `test_demo_seed.py`, `test_live_runtime.py`, `test_product_routes.py`
+2. **Frontend Production Build Verification:**
+   ```bash
+   cd frontend
+   npm run build
+   ```
+
+3. **Live Langfuse Observability & Multi-Agent E2E Audit:**
+   ```bash
+   # With Backend running on :8001 (run from repo root using project .venv)
+   python scripts/verify_langfuse_tracing.py
+   ```
+
+4. **Standalone Utility & BI Verification Scripts (from repo root):**
+   - `python scripts/test_matching_agent.py` — Verifies SKU similarity matching & scoring (`_match_score`)
+   - `python scripts/export_powerbi_star_schema.py` — Exports `powerbi/data/{dim_products,fact_competitor_prices,fact_agent_actions}.csv`
+   - `python scripts/generate_mock_data.py` — Regenerates the `200`-SKU catalog & `8,400`-row competitor dataset in `data/processed/`
 
 ---
 
@@ -219,7 +238,7 @@ python -m pytest
 | [docs/END_TO_END_WORKFLOW.md](docs/END_TO_END_WORKFLOW.md) | Ingestion → Scrape → CPI → Agent → HITL walkthrough |
 | [docs/API_AND_CODEBASE_GUIDE.md](docs/API_AND_CODEBASE_GUIDE.md) | FastAPI endpoints, SQLAlchemy schema, and React pages |
 | [docs/DEPLOYMENT_AND_QA.md](docs/DEPLOYMENT_AND_QA.md) | Local quickstart, Render/Vercel deploy, and Pytest QA |
-| [powerbi/README.md](powerbi/README.md) | Power BI Star Schema (`sku_master` + `price_history`) & DAX KPIs |
+| [powerbi/README.md](powerbi/README.md) | Power BI Star Schema (`dim_products` + `fact_competitor_prices` + `fact_agent_actions`) & DAX KPIs |
 
 ### Hackathon & Work-Package Context (`AABW26-RHP3`)
-Developed for **Agentic AI Build Week 2026 — Retail & Hospitality Track (Problem 3)** and structured across 5 Work Packages (`WP01` Data Ingestion & Normalization, `WP02` Hybrid Omnichannel Scraping & Anomaly Filtering, `WP03` Quantitative CPI & Margin Guardrails, `WP04` Multi-Agent Orchestration & HITL Mission Control, `WP05` Langfuse Observability, Testing & Deployment). The original pre-refactor hackathon snapshot is preserved on branch `archive/hackathon-aabw26-mvp` (and `archive/AABW26-RHP3_hackathon-snapshot`).
+Developed for **Agentic AI Build Week 2026 — Retail & Hospitality Track (Problem 3)** and structured across 6 Work Packages (`WP01` Data Ingestion & Normalization, `WP02` Hybrid Omnichannel Scraping & Anomaly Filtering, `WP03` Quantitative CPI & Margin Guardrails, `WP04` Multi-Agent Orchestration & HITL Mission Control, `WP05` Langfuse Observability, Power BI & Portfolio Assets, `WP06` Remediation & Release Sign-Off). The original pre-refactor hackathon snapshot is preserved on branch `archive/hackathon-aabw26-mvp` (and `archive/AABW26-RHP3_hackathon-snapshot`).

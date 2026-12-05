@@ -337,26 +337,26 @@ flowchart LR
 <summary><strong>Tầng 7: Kiểm thử Tự động, Kiểm toán & Báo cáo BI (<code>backend/tests/</code>, <code>scripts/</code>, <code>powerbi/</code>)</strong></summary>
 
 <details>
-<summary><code>backend/tests/</code> — 10 Bộ Kiểm thử Unit & Integration (<code>pytest</code>)</summary>
+<summary><code>backend/tests/</code> — 11 Bộ Kiểm thử Unit &amp; Integration (<code>pytest</code> — 19 Tests)</summary>
 
-1. **Vai trò & Vị trí:** Đảm bảo tính đúng đắn của thuật toán CPI, anomaly filter, margin floor và HITL workflow.
-2. **Logic cốt lõi:** `conftest.py` cung cấp fixture `db_session` dùng SQLite in-memory (`StaticPool`), phân tách 5 unit tests (`tests/unit/`) và 5 integration tests (`tests/integration/`).
+1. **Vai trò & Vị trí:** Đảm bảo tính đúng đắn của thuật toán CPI, anomaly filter, margin floor, toàn bộ FastAPI endpoints và HITL workflow.
+2. **Logic cốt lõi:** `conftest.py` cung cấp fixture `db_session` dùng SQLite in-memory (`StaticPool`), phân tách 5 unit test suites (`tests/unit/`) và 6 integration test suites (`tests/integration/`, bao gồm `test_full_app_endpoints.py` chạy trực tiếp qua `TestClient(app.main:app)`).
 3. **Hợp đồng dữ liệu:** Kiểm chứng trực tiếp trên SQLAlchemy `Session` và FastAPI `TestClient`.
 4. **Tham số cấu hình:** `backend/pytest.ini` (`testpaths = tests`, `pythonpath = .`, `addopts = -v`).
 5. **Lý do thiết kế & Ngoại lệ:** Dùng DB in-memory cô lập cho từng test case để không ảnh hưởng tới `backend/guardian.db`.
-6. **Liên kết chéo:** [conftest.py](../backend/tests/conftest.py) | [pytest.ini](../backend/pytest.ini) | [DEPLOYMENT_AND_QA.md](DEPLOYMENT_AND_QA.md)
+6. **Liên kết chéo:** [conftest.py](../backend/tests/conftest.py) | [test_full_app_endpoints.py](../backend/tests/integration/test_full_app_endpoints.py) | [pytest.ini](../backend/pytest.ini) | [DEPLOYMENT_AND_QA.md](DEPLOYMENT_AND_QA.md)
 
 </details>
 
 <details>
-<summary><code>scripts/</code> & <code>powerbi/README.md</code> — Tiện ích Sinh Dữ liệu, Kiểm tra Tracing & Star Schema BI</summary>
+<summary><code>scripts/</code>, <code>powerbi/</code> &amp; <code>docs/reports/</code> — Tiện ích, Star Schema BI &amp; Kiểm toán Phát hành</summary>
 
-1. **Vai trò & Vị trí:** Cung cấp script tạo mock data (`generate_mock_data.py`), kiểm tra smoke backend (`test_backend.py`), xác minh Langfuse (`verify_langfuse_tracing.py`) và mô hình dữ liệu Power BI (`powerbi/README.md`).
-2. **Logic cốt lõi:** `powerbi/README.md` định nghĩa Star Schema (`sku_master` Dimension + `price_history` Fact) và các công thức DAX (`Omnichannel CPI`, `Severe Undercut SKUs`, `Gross Margin %`).
-3. **Hợp đồng dữ liệu:** Đọc/ghi trực tiếp tới `data/processed/sku_master.csv` và `data/processed/competitor_mock.csv`.
+1. **Vai trò & Vị trí:** Cung cấp script tạo mock data (`generate_mock_data.py`), xuất Star Schema Power BI (`export_powerbi_star_schema.py`), kiểm tra smoke backend (`test_backend.py`), xác minh Langfuse (`verify_langfuse_tracing.py`), mô hình DAX Power BI (`powerbi/dax_measures.dax`) và báo cáo kiểm toán (`docs/reports/`).
+2. **Logic cốt lõi:** `powerbi/README.md` và `powerbi/dax_measures.dax` định nghĩa Star Schema (`dim_products` PK `id` + `fact_competitor_prices` + `fact_agent_actions`) và các công thức DAX (`Omnichannel CPI`, `Severe Undercut SKUs`, `Gross Margin %`).
+3. **Hợp đồng dữ liệu:** Đọc/ghi trực tiếp tới `data/processed/*.csv` và xuất `powerbi/data/{dim_products,fact_competitor_prices,fact_agent_actions}.csv`.
 4. **Tham số cấu hình:** `BACKEND_BASE_URL` mặc định `http://127.0.0.1:8001` trong `verify_langfuse_tracing.py`.
 5. **Lý do thiết kế & Ngoại lệ:** `verify_langfuse_tracing.py` trả về exit code `0` chỉ khi `last_trace_url` được ghi nhận thành công.
-6. **Liên kết chéo:** [generate_mock_data.py](../scripts/generate_mock_data.py) | [verify_langfuse_tracing.py](../scripts/verify_langfuse_tracing.py) | [powerbi/README.md](../powerbi/README.md)
+6. **Liên kết chéo:** [generate_mock_data.py](../scripts/generate_mock_data.py) | [export_powerbi_star_schema.py](../scripts/export_powerbi_star_schema.py) | [verify_langfuse_tracing.py](../scripts/verify_langfuse_tracing.py) | [powerbi/README.md](../powerbi/README.md) | [dax_measures.dax](../powerbi/dax_measures.dax) | [Project Audit](reports/261205_1616_project-completion-audit.md) | [Release Sign-Off](reports/261205_1956_final-release-signoff.md)
 
 </details>
 
@@ -371,7 +371,7 @@ flowchart LR
 | **Tầng 1** | `configs/*.yaml`, `config.py`, `schemas.py`, `.agent/` | Gián tiếp qua toàn bộ unit & integration tests | Sẵn sàng |
 | **Tầng 2** | `db/models.py`, `demo_seed.py`, `startup_bootstrap.py` | `integration/test_demo_seed.py`, `unit/test_startup_bootstrap.py` | **PASSED** |
 | **Tầng 3** | `data_ingestion.py`, `platform_mappers.py`, `scraper/` | `unit/test_ingestion_and_mapping.py` | **PASSED** |
-| **Tầng 4** | `data_quality.py`, `channel_intelligence.py`, `cpi_calculator.py`, `business_kpis.py` | `unit/test_channel_intelligence.py`, `unit/test_business_kpis.py` | 1/2 unit tests passed (`test_business_kpis_expose_decision_value_and_coverage` lỗi `NameError: 'quality'` có sẵn từ `main` ở `market_observer_agent.py:124`) |
+| **Tầng 4** | `data_quality.py`, `channel_intelligence.py`, `cpi_calculator.py`, `business_kpis.py` | `unit/test_channel_intelligence.py`, `unit/test_business_kpis.py` | **PASSED** (`2/2` unit tests passed) |
 | **Tầng 5** | `agents/{orchestrator,market_observer,margin_guardian,supplier_negotiator}/`, `runtime_support.py` | `unit/test_agent_decisions.py`, `integration/test_live_runtime.py` | **PASSED** |
-| **Tầng 6** | `main.py`, `routes/*.py`, `frontend/src/` | `integration/test_agent_actions.py`, `integration/test_alert_routes.py`, `integration/test_product_routes.py` | **PASSED** (Backend `6/6` integration tests) |
-| **Tầng 7** | `backend/tests/{unit,integration}/`, `scripts/`, `powerbi/` | `python -m pytest` trong `backend/` | **15/16 PASSED** (6/6 integration, 9/10 unit) |
+| **Tầng 6** | `main.py`, `routes/*.py`, `frontend/src/` | `integration/test_agent_actions.py`, `integration/test_alert_routes.py`, `integration/test_product_routes.py`, `integration/test_full_app_endpoints.py` | **PASSED** (Backend full-app + route integration tests) |
+| **Tầng 7** | `backend/tests/{unit,integration}/`, `scripts/`, `powerbi/`, `docs/reports/` | `python -m pytest` trong `backend/` | **19/19 PASSED** (`11` suites: `6` integration, `5` unit) |
