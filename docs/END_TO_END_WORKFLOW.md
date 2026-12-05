@@ -47,7 +47,7 @@ Trong môi trường development/demo/local/test, nếu catalog hoàn toàn rỗ
 
 ## 3. Xác định sản phẩm đối thủ
 
-- Nếu catalog đã có link Shopee, Hasaki, Watsons hoặc kênh khác, hệ thống dùng link đó.
+- Nếu catalog đã có link `Shopee`, `Lazada`, `TikTok Shop`, `GrabMart`, `Hasaki`, `Pharmacity`, hệ thống dùng link đó.
 - Nếu chỉ có tên/barcode/thương hiệu, Link Discovery tạo ứng viên tìm kiếm và lưu competitor link.
 - Với production, các match có độ tin cậy thấp phải được người dùng xác nhận trước khi dùng cho quyết định giá.
 
@@ -77,10 +77,10 @@ Mỗi lần thu thập tạo một observation mới thay vì ghi đè lịch s�
 CPI biểu diễn vị thế giá của Guardian so với giá tham chiếu thị trường:
 
 ```text
-CPI = Giá Guardian / Giá thị trường tham chiếu
+CPI = (Giá Guardian / Giá thị trường tham chiếu) × 100
 ```
 
-- CPI gần `1.00`: giá gần ngang thị trường.
+- CPI gần `100.0`: giá gần ngang thị trường.
 - CPI cao hơn ngưỡng: có nguy cơ kém cạnh tranh.
 - CPI thấp nhưng margin yếu: có nguy cơ bán quá rẻ.
 - Giá hoặc promotion thay đổi bất thường: tạo alert để kiểm tra.

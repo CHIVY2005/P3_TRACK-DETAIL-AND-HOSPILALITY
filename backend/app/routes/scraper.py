@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.db import models
 from app.scraper.scraper_engine import COMPETITORS, run_scraper_for_all_products, scrape_realtime_competitor_prices
 from app import schemas
+from app.services import response_cache
 from app.services.scraped_samples import load_branch_scrape_samples
 
 router = APIRouter()
@@ -40,6 +41,7 @@ def bg_scrape_task(db_session: Session, product_id: Optional[int] = None):
         
         from datetime import datetime
         scraper_status["last_run_completed"] = datetime.utcnow().isoformat()
+        response_cache.invalidate_all()
     except Exception as e:
         scraper_status["last_error"] = str(e)
         print(f"Scraper error: {e}")

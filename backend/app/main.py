@@ -8,6 +8,9 @@ from app.db.session import Base, SessionLocal, engine
 from app.routes import products, pricing, alerts, scraper, agent, sync
 from app.services.daily_scheduler import start_daily_scheduler, stop_daily_scheduler
 from app.services.db_keepalive import start_db_keepalive, stop_db_keepalive
+from app.services.startup_bootstrap import ensure_startup_catalog
+
+logger = logging.getLogger(__name__)
 
 # Create database tables automatically for the hackathon environment.
 # This ensures that once the user runs the project, the tables are auto-created.
@@ -72,6 +75,21 @@ app.include_router(sync.router, prefix="/api", tags=["Sync"])
 
 @app.on_event("startup")
 def on_startup():
+    db = SessionLocal()
+    try:
+        app.state.bootstrap_status = ensure_startup_catalog(db)
+        logger.info("Catalog bootstrap: %s", app.state.bootstrap_status["message"])
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Catalog bootstrap failed")
+        app.state.bootstrap_status = {
+            "enabled": settings.AUTO_SEED_DEMO,
+            "seeded": False,
+            "error": str(exc),
+            "message": "Catalog bootstrap failed; use the seed endpoint to recover.",
+        }
+    finally:
+        db.close()
     start_db_keepalive()
     start_daily_scheduler()
 

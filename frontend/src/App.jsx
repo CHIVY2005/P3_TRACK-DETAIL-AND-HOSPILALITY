@@ -27,7 +27,10 @@ const NAV_ITEMS = [
 ]
 
 function App() {
-  const [activeTab, setActiveTab] = useState('overview')
+  const initialTab = new URLSearchParams(window.location.search).get('tab')
+  const [activeTab, setActiveTab] = useState(
+    NAV_ITEMS.some((item) => item.key === initialTab) ? initialTab : 'overview'
+  )
   const [scraperRunning, setScraperRunning] = useState(false)
   const [agentRunning, setAgentRunning] = useState(false)
   const [alertCount, setAlertCount] = useState(0)
@@ -39,7 +42,7 @@ function App() {
         const results = await Promise.allSettled([
           axios.get(`${API_BASE_URL}/scraper/status`),
           axios.get(`${API_BASE_URL}/agent/tasks?limit=1`),
-          axios.get(`${API_BASE_URL}/alerts`),
+          axios.get(`${API_BASE_URL}/alerts/`),
         ])
 
         const scraperRes = results[0].status === 'fulfilled' ? results[0].value : null

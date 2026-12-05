@@ -4,9 +4,12 @@ import random
 import csv
 import argparse
 from datetime import datetime, timedelta
+from pathlib import Path
 
 # Adjust python path to import app modules if running directly
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend")))
+ROOT_DIR = Path(__file__).resolve().parents[1]
+PROCESSED_DATA_DIR = ROOT_DIR / "data" / "processed"
+sys.path.append(str(ROOT_DIR / "backend"))
 
 # Real-world brand templates for Vietnam health/beauty market
 BRANDS = {
@@ -19,7 +22,7 @@ BRANDS = {
 PRODUCT_TYPES = {
     "Skincare": [
         ("Kem Chống Nắng", 150000, 650000, "Kem chống nắng bảo vệ da tối ưu dưới ánh nắng mặt trời."),
-        ("Nước Tẩy Trang", 80, 500, "Nước tẩy trang làm sạch sâu, dịu nhẹ cho mọi loại da."),
+        ("Nước Tẩy Trang", 80000, 500000, "Nước tẩy trang làm sạch sâu, dịu nhẹ cho mọi loại da."),
         ("Sữa Rửa Mặt", 80000, 350000, "Sữa rửa mặt tạo bọt mịn giúp làm sạch bụi bẩn và bã nhờn."),
         ("Serum Dưỡng Chất", 300000, 950000, "Tinh chất dưỡng da chuyên sâu giúp cải thiện các vấn đề về da."),
         ("Kem Dưỡng Ẩm", 150000, 750000, "Kem dưỡng ẩm cung cấp độ ẩm cần thiết giúp da luôn mịn màng."),
@@ -100,7 +103,7 @@ def generate_random_barcode():
 def create_mock_data():
     """Generates 200 items of mock SKU Master data and matching Competitor price lists"""
     # Create directories if they do not exist
-    os.makedirs("data", exist_ok=True)
+    os.makedirs(PROCESSED_DATA_DIR, exist_ok=True)
     
     sku_master = []
     competitor_prices = []
@@ -118,6 +121,8 @@ def create_mock_data():
         brand = random.choice(BRANDS[category])
         prod_type, min_p, max_p, desc_tpl = random.choice(PRODUCT_TYPES[category])
         vol = random.choice(VOLUMES)
+        if prod_type == "Nước Tẩy Trang" and ("viên" in vol or "Hộp" in vol or vol.endswith("g")):
+            vol = "400ml"
         
         # Assemble product details
         name = f"{prod_type} {brand} {vol}"
@@ -238,18 +243,21 @@ def create_mock_data():
                 })
                 
     # 3. Write to CSV files
-    with open("data/sku_master.csv", "w", newline="", encoding="utf-8") as f:
+    sku_master_path = PROCESSED_DATA_DIR / "sku_master.csv"
+    competitor_mock_path = PROCESSED_DATA_DIR / "competitor_mock.csv"
+
+    with open(sku_master_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["id", "barcode", "name", "category", "guardian_price", "cost_price", "image_url", "description"])
         writer.writeheader()
         writer.writerows(sku_master)
         
-    with open("data/competitor_mock.csv", "w", newline="", encoding="utf-8") as f:
+    with open(competitor_mock_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["product_id", "competitor_name", "raw_price", "discount", "net_price", "stock_status", "is_suspicious", "voucher_details", "promo_mechanics", "url", "scraped_at"])
         writer.writeheader()
         writer.writerows(competitor_prices)
         
-    print(f"Successfully generated 200 products in data/sku_master.csv")
-    print(f"Successfully generated competitor mock prices in data/competitor_mock.csv")
+    print(f"Successfully generated 200 products in {sku_master_path}")
+    print(f"Successfully generated competitor mock prices in {competitor_mock_path}")
     
     return sku_master, competitor_prices
 
@@ -267,6 +275,9 @@ def seed_database(sku_master, competitor_prices):
         # Check if database is already seeded
         if db.query(models.Product).count() > 0:
             print("Database already contains data. Clearing existing records for clean seeding...")
+            db.query(models.AgentAction).delete()
+            db.query(models.AgentTask).delete()
+            db.query(models.CompetitorLink).delete()
             db.query(models.Alert).delete()
             db.query(models.PricingIndex).delete()
             db.query(models.CompetitorPrice).delete()

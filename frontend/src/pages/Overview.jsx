@@ -30,8 +30,8 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { API_BASE_URL } from '../api.js'
-import { getCache, setCache } from '../dataCache.js'
+import { API_BASE_URL, API_ORIGIN } from '../api.js'
+import { clearCache, getCache, setCache } from '../dataCache.js'
 
 function Overview() {
   const cached = getCache('overview')
@@ -39,6 +39,7 @@ function Overview() {
   const [alerts, setAlerts] = useState(cached?.alerts ?? [])
   const [briefing, setBriefing] = useState(cached?.briefing ?? null)
   const [channelIntelligence, setChannelIntelligence] = useState(cached?.channelIntelligence ?? null)
+  const [businessKpis, setBusinessKpis] = useState(cached?.businessKpis ?? null)
   const [recentActions, setRecentActions] = useState(cached?.recentActions ?? [])
   // Only show the full loading state on the very first visit; on later visits we
   // render the cached data immediately and refresh silently in the background.
@@ -49,31 +50,43 @@ function Overview() {
   const [loadError, setLoadError] = useState('')
 
   const fetchData = async () => {
-    setLoading(true)
     try {
       if (!getCache('overview')) setLoading(true)
-      const [statsRes, alertsRes, briefingRes, actionsRes, channelRes] = await Promise.all([
+      const results = await Promise.allSettled([
         axios.get(`${API_BASE_URL}/pricing/overview`),
-        axios.get(`${API_BASE_URL}/alerts`),
+        axios.get(`${API_BASE_URL}/alerts/`),
         axios.get(`${API_BASE_URL}/agent/briefing?limit=5`),
         axios.get(`${API_BASE_URL}/agent/actions?limit=5`),
         axios.get(`${API_BASE_URL}/pricing/channel-index`),
         axios.get(`${API_BASE_URL}/agent/kpis`),
       ])
 
-      const bundle = {
-        stats: statsRes.data,
-        alerts: alertsRes.data,
-        briefing: briefingRes.data,
-        recentActions: actionsRes.data,
-        channelIntelligence: channelRes.data,
+      const [statsRes, alertsRes, briefingRes, actionsRes, channelRes, kpisRes] = results
+      const nextBundle = {
+        stats: statsRes.status === 'fulfilled' ? statsRes.value.data : (getCache('overview')?.stats ?? null),
+        alerts: alertsRes.status === 'fulfilled' ? alertsRes.value.data : (getCache('overview')?.alerts ?? []),
+        briefing: briefingRes.status === 'fulfilled' ? briefingRes.value.data : (getCache('overview')?.briefing ?? null),
+        recentActions: actionsRes.status === 'fulfilled' ? actionsRes.value.data : (getCache('overview')?.recentActions ?? []),
+        channelIntelligence: channelRes.status === 'fulfilled' ? channelRes.value.data : (getCache('overview')?.channelIntelligence ?? null),
+        businessKpis: kpisRes.status === 'fulfilled' ? kpisRes.value.data : (getCache('overview')?.businessKpis ?? null),
       }
-      setCache('overview', bundle)
-      setStats(bundle.stats)
-      setAlerts(bundle.alerts)
-      setBriefing(bundle.briefing)
-      setRecentActions(bundle.recentActions)
-      setChannelIntelligence(bundle.channelIntelligence)
+
+      setCache('overview', nextBundle)
+      setStats(nextBundle.stats)
+      setAlerts(nextBundle.alerts)
+      setBriefing(nextBundle.briefing)
+      setRecentActions(nextBundle.recentActions)
+      setChannelIntelligence(nextBundle.channelIntelligence)
+      setBusinessKpis(nextBundle.businessKpis)
+
+      const failures = results.filter((result) => result.status === 'rejected')
+      if (failures.length === results.length) {
+        setLoadError(`Backend is unavailable at ${API_ORIGIN}.`)
+      } else if (failures.length > 0) {
+        setLoadError(`${failures.length} pricing API endpoint(s) did not respond. Data shown may be incomplete.`)
+      } else {
+        setLoadError('')
+      }
     } catch (err) {
       console.error('Error fetching overview data', err)
       setLoadError(`Unable to load pricing data from ${API_ORIGIN}.`)
@@ -131,6 +144,7 @@ function Overview() {
     try {
       setSeedingDemo(true)
       await axios.post(`${API_BASE_URL}/products/seed-demo`)
+      clearCache()
       await fetchData()
     } catch (err) {
       setLoadError(err.response?.data?.detail || `Unable to initialize the demo catalog at ${API_ORIGIN}.`)

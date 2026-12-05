@@ -27,7 +27,7 @@ graph TD
 ## 2. Các Agent trong Hệ thống
 
 ### 2.1. Agent Điều phối (Orchestrator)
-* **Tệp mã nguồn**: [agent_orchestrator.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/orchestrator/agent_orchestrator.py)
+* **Tệp mã nguồn**: [agent_orchestrator.py](../backend/app/agents/orchestrator/agent_orchestrator.py)
 * **Mục đích**: Là đầu não điều phối toàn bộ vòng lặp hoạt động (Optimization Loop). Orchestrator chịu trách nhiệm quản lý phiên chạy (`AgentTask`), gọi cào dữ liệu mới, thu thập các cảnh báo chưa xử lý, chạy phân tích và lưu lại kết quả.
 * **Cách thức hoạt động**:
   1. Kích hoạt cào giá đối thủ (nếu chọn refresh).
@@ -38,7 +38,7 @@ graph TD
 ---
 
 ### 2.2. Agent Quan sát thị trường (Market Observer)
-* **Tệp mã nguồn**: [market_observer_agent.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/market_observer/market_observer_agent.py) và [market_observer_tools.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/market_observer/market_observer_tools.py)
+* **Tệp mã nguồn**: [market_observer_agent.py](../backend/app/agents/market_observer/market_observer_agent.py) và [market_observer_tools.py](../backend/app/agents/market_observer/market_observer_tools.py)
 * **Mục đích**: Trích xuất dữ liệu giá đối thủ "sạch nhất" phục vụ cho quá trình phân tích, loại bỏ các dữ liệu rác (hết hàng, giá bất thường).
 * **Công cụ sử dụng (Tools)**:
   * `refresh_market_prices(db)`: Kích hoạt cào dữ liệu giá mới nhất.
@@ -48,7 +48,7 @@ graph TD
 ---
 
 ### 2.3. Agent Bảo vệ biên lợi nhuận (Margin Guardian)
-* **Tệp mã nguồn**: [margin_guardian_agent.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/margin_guardian/margin_guardian_agent.py) và [margin_guardian_tools.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/margin_guardian/margin_guardian_tools.py)
+* **Tệp mã nguồn**: [margin_guardian_agent.py](../backend/app/agents/margin_guardian/margin_guardian_agent.py) và [margin_guardian_tools.py](../backend/app/agents/margin_guardian/margin_guardian_tools.py)
 * **Mục đích**: Tính toán tác động tài chính của việc giảm giá và đưa ra chiến lược phù hợp nhằm bảo vệ biên lợi nhuận của doanh nghiệp.
 * **Cách thức hoạt động**:
   * Agent chạy một phân tích tài chính dựa trên giá vốn (`cost_price`), giá hiện tại và giá đối thủ.
@@ -61,7 +61,7 @@ graph TD
 ---
 
 ### 2.4. Agent Thương lượng với Nhà cung cấp (Supplier Negotiator)
-* **Tệp mã nguồn**: [supplier_negotiator_agent.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/supplier_negotiator/supplier_negotiator_agent.py) và [supplier_negotiator_tools.py](file:///c:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/backend/app/agents/supplier_negotiator/supplier_negotiator_tools.py)
+* **Tệp mã nguồn**: [supplier_negotiator_agent.py](../backend/app/agents/supplier_negotiator/supplier_negotiator_agent.py) và [supplier_negotiator_tools.py](../backend/app/agents/supplier_negotiator/supplier_negotiator_tools.py)
 * **Mục đích**: Tự động soạn thảo các thư điện tử thương lượng hỗ trợ chi phí gửi đến nhà quản lý nhãn hàng của nhà cung cấp khi Guardian không thể tự hạ giá bán lẻ.
 * **Cách thức hoạt động**:
   1. Tra cứu chính sách hỗ trợ giá đã ký kết với thương hiệu tương ứng (Bioderma, La Roche-Posay, Anessa...).

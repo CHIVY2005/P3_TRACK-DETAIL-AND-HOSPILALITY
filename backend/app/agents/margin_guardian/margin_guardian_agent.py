@@ -17,6 +17,7 @@ from app.agents.shared.runtime_support import (
     timestamp,
 )
 from app.agents.supplier_negotiator.supplier_negotiator_agent import draft_supplier_negotiation
+from app.agents.supplier_negotiator.supplier_negotiator_tools import match_brand_from_text
 
 
 class AgentState(TypedDict):
@@ -176,7 +177,7 @@ def run_margin_guardian_for_alert(db: Session, alert: models.Alert) -> Dict[str,
     if not latest_price or latest_price.net_price is None:
         return {"status": "skipped", "reason": "No competitor prices"}
 
-    brand_name = (product.name.split()[0:3] and " ".join(product.name.split()[0:3])) or product.category
+    brand_name = match_brand_from_text(product.name) or product.category or product.name
     initial_state = AgentState(
         product_id=product.id,
         product_name=product.name,

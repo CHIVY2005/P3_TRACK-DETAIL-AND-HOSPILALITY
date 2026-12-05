@@ -618,7 +618,12 @@ async def _fetch_competitor_price(product, competitor: str, link_url):
     return price_data
 
 
-async def scrape_competitor_prices_for_product_async(db: Session, product_id: int) -> list:
+async def scrape_competitor_prices_for_product_async(
+    db: Session,
+    product_id: int,
+    force_simulation: bool = False,
+    commit: bool = True,
+) -> list:
     """
     Main entry point for scraping competitor prices asynchronously.
     All channels are fetched concurrently; a failed/slow real scraper falls back to the
@@ -630,18 +635,28 @@ async def scrape_competitor_prices_for_product_async(db: Session, product_id: in
 
     # Ensure links first (sync DB), then fetch every channel in parallel.
     links = {competitor: ensure_competitor_link(db, product, competitor) for competitor in COMPETITORS}
-    fetched = await asyncio.gather(
-        *(_fetch_competitor_price(product, competitor, links[competitor].url if links[competitor] else None)
-          for competitor in COMPETITORS),
-        return_exceptions=True,
-    )
+    if force_simulation:
+        fetched = [
+            simulate_competitor_price(
+                product.guardian_price, competitor, product.barcode, links[competitor].url if links[competitor] else None
+            )
+            for competitor in COMPETITORS
+        ]
+    else:
+        fetched = await asyncio.gather(
+            *(_fetch_competitor_price(product, competitor, links[competitor].url if links[competitor] else None)
+              for competitor in COMPETITORS),
+            return_exceptions=True,
+        )
 
     from app.services.cpi_calculator import check_price_anomaly
 
     new_prices = []
     for competitor, price_data in zip(COMPETITORS, fetched):
-        # A channel that raised is not fatal: fall back to the simulator.
+        # A channel that raised is not fatal: fall back to the simulator (free: 0.0 VND).
+        is_simulated = force_simulation
         if isinstance(price_data, Exception) or not price_data:
+            is_simulated = True
             link = links[competitor]
             price_data = simulate_competitor_price(
                 product.guardian_price, competitor, product.barcode, link.url if link else None
@@ -665,38 +680,57 @@ async def scrape_competitor_prices_for_product_async(db: Session, product_id: in
             voucher_details=price_data["voucher_details"],
             promo_mechanics=price_data["promo_mechanics"],
             url=price_data["url"],
-            scrape_cost=get_scrape_cost_for(competitor),
+            scrape_cost=0.0 if is_simulated else get_scrape_cost_for(competitor),
             scraped_at=datetime.now(timezone.utc)
         )
         db.add(price_record)
         new_prices.append(price_record)
 
-    db.commit()
-
-    # Recalculate CPI index
-    calculate_cpi_for_product(db, product.id)
+    if commit:
+        db.commit()
+        calculate_cpi_for_product(db, product.id)
+    else:
+        db.flush()
 
     return new_prices
 
-def scrape_realtime_competitor_prices(db: Session, product_id: int, force_simulation: bool = False, commit: bool = True) -> list:
-    """
-    Synchronous wrapper to run async scraper in FastAPI routes.
-    """
+
+def _run_async_safely(coro_fn):
+    """Run an async coroutine safely whether or not an event loop (incl. uvloop) is running."""
     try:
         loop = asyncio.get_event_loop()
     except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        
-    if loop.is_running():
-        # Run in thread or task if loop is already running
-        import nest_asyncio
-        nest_asyncio.apply()
-        return loop.run_until_complete(scrape_competitor_prices_for_product_async(db, product_id, force_simulation, commit))
-    else:
-        return loop.run_until_complete(scrape_competitor_prices_for_product_async(db, product_id, force_simulation, commit))
+        return asyncio.run(coro_fn())
 
-async def _scrape_all_products_async(product_ids: list) -> dict:
+    if loop.is_running():
+        try:
+            import nest_asyncio
+            nest_asyncio.apply()
+            return loop.run_until_complete(coro_fn())
+        except (ImportError, ValueError, RuntimeError):
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                return pool.submit(lambda: asyncio.run(coro_fn())).result()
+
+    return loop.run_until_complete(coro_fn())
+
+
+def scrape_realtime_competitor_prices(
+    db: Session,
+    product_id: int,
+    force_simulation: bool = False,
+    commit: bool = True,
+) -> list:
+    """
+    Synchronous wrapper to run async scraper in FastAPI routes.
+    """
+    return _run_async_safely(
+        lambda: scrape_competitor_prices_for_product_async(db, product_id, force_simulation, commit)
+    )
+
+
+async def _scrape_all_products_async(product_ids: list, progress_callback=None) -> dict:
     """Scrape many SKUs concurrently, each on its own DB session (Sessions are not safe
     to share across concurrent coroutines), bounded by PRODUCT_CONCURRENCY."""
     from concurrent.futures import ThreadPoolExecutor
@@ -708,12 +742,21 @@ async def _scrape_all_products_async(product_ids: list) -> dict:
     loop.set_default_executor(ThreadPoolExecutor(max_workers=max(32, PRODUCT_CONCURRENCY * len(COMPETITORS))))
 
     semaphore = asyncio.Semaphore(PRODUCT_CONCURRENCY)
+    total = len(product_ids)
+    completed_count = 0
 
-    async def _one(product_id: int):
+    async def _one(index: int, product_id: int):
+        nonlocal completed_count
         async with semaphore:
             worker_db = SessionLocal()
             try:
+                product = worker_db.query(models.Product).filter(models.Product.id == product_id).first()
+                if progress_callback and product is not None:
+                    progress_callback(product, index, total, "started")
                 rows = await scrape_competitor_prices_for_product_async(worker_db, product_id)
+                completed_count += 1
+                if progress_callback and product is not None:
+                    progress_callback(product, completed_count, total, "completed")
                 return product_id, rows
             except Exception as exc:
                 print(f"Scrape failed for product {product_id}: {exc}")
@@ -721,22 +764,10 @@ async def _scrape_all_products_async(product_ids: list) -> dict:
             finally:
                 worker_db.close()
 
-    pairs = await asyncio.gather(*(_one(pid) for pid in product_ids))
+    pairs = await asyncio.gather(*(_one(idx, pid) for idx, pid in enumerate(product_ids, start=1)))
     return dict(pairs)
 
 
-def run_scraper_for_all_products(db: Session):
+def run_scraper_for_all_products(db: Session, progress_callback=None):
     product_ids = [pid for (pid,) in db.query(models.Product.id).all()]
-
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-
-    if loop.is_running():
-        import nest_asyncio
-        nest_asyncio.apply()
-
-    results = loop.run_until_complete(_scrape_all_products_async(product_ids))
-    return results
+    return _run_async_safely(lambda: _scrape_all_products_async(product_ids, progress_callback=progress_callback))

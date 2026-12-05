@@ -1,0 +1,8 @@
+channel,target_skus,link_coverage,historical_rows,scraper_strategy,status
+Shopee,200,200,1400,apify_or_playwright_fallback,active
+Lazada,200,200,1400,playwright_or_mock_fallback,active
+TikTok Shop,200,200,1400,playwright_or_mock_fallback,active
+GrabMart,200,200,1400,playwright_or_mock_fallback,active
+Hasaki,200,200,1400,public_api_direct,active
+Pharmacity,200,200,1400,public_api_direct,active
+

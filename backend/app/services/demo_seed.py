@@ -2,6 +2,7 @@ import csv
 import os
 from datetime import datetime, timezone
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import models
@@ -23,11 +24,11 @@ def _parse_float(value: str):
 
 def seed_demo_dataset(db: Session) -> dict:
     project_root = _project_root()
-    sku_path = os.path.join(project_root, "data", "sku_master.csv")
-    competitor_path = os.path.join(project_root, "data", "competitor_mock.csv")
+    sku_path = os.path.join(project_root, "data", "processed", "sku_master.csv")
+    competitor_path = os.path.join(project_root, "data", "processed", "competitor_mock.csv")
 
     if not os.path.exists(sku_path) or not os.path.exists(competitor_path):
-        raise FileNotFoundError("Demo CSV dataset is missing from the data directory.")
+        raise FileNotFoundError("Demo CSV dataset is missing from the data/processed directory.")
 
     db.query(models.AgentAction).delete()
     db.query(models.AgentTask).delete()
@@ -98,6 +99,11 @@ def seed_demo_dataset(db: Session) -> dict:
         )
         imported_links += 1
     db.commit()
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        db.execute(
+            text("SELECT setval(pg_get_serial_sequence('products', 'id'), COALESCE(MAX(id), 1)) FROM products;")
+        )
+        db.commit()
 
     calculate_all_cpi(db)
 
