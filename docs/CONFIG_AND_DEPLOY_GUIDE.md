@@ -170,8 +170,8 @@ POST /api/v1/products/seed-demo
 Route nay:
 
 - xoa du lieu cu
-- doc `data/sku_master.csv`
-- doc `data/competitor_mock.csv`
+- doc `data/processed/sku_master.csv`
+- doc `data/processed/competitor_mock.csv`
 - insert lai data
 - tao 1.200 competitor links cho 200 SKU x 6 kenh
 - dich lich su 7 ngay de moc moi nhat trung voi thoi diem seed

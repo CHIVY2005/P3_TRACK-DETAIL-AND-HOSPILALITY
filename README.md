@@ -1,341 +1,222 @@
-# GUARDIAN Pricing OS
+# GUARDIAN Pricing OS (`AABW26-RHP3`)
 
-GUARDIAN la mot MVP cho bai toan theo doi gia doi thu, tinh chi so CPI, va de xuat hanh dong dieu chinh gia theo vong:
+### Multi-Agent Omnichannel Pricing Intelligence & Margin Protection Operating System
 
-`Ingest -> Discover -> Scrape -> Analyze -> Decide -> Approve`
+> **Value Proposition:** Transform fragmented, manual retail price monitoring into an auditable commercial decision operating system—combining defensive omnichannel scraping, statistical anomaly cleansing, and a Hybrid Multi-Agent workflow (`Perceive → Reason → Act → Verify`) protected by deterministic gross-margin guardrails and mandatory Human-in-the-Loop (HITL) approval.
+>
+> **Interactive Architecture & Onboarding:** Explore the **[Living Knowledge Map (`docs/KNOWLEDGE_MAP.md`)](docs/KNOWLEDGE_MAP.md)** for a clickable Mermaid neural graph, a 15-minute onboarding path, and a 3-level collapsible breakdown of every module and formula.
 
-He thong hien tai da hop nhat 2 huong phat trien:
+[![Project Code](https://img.shields.io/badge/Project%20Code-AABW26--RHP3-0A66C2?style=flat-square)](https://github.com/Duy-DS/guardian-pricing-os)
+[![Event](https://img.shields.io/badge/Agentic%20AI%20Build%20Week-2026%20(Problem%203)-6366F1?style=flat-square)](docs/PROJECT_SPECIFICATION.md)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](backend/requirements.txt)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend%20%3A8001-009688?style=flat-square&logo=fastapi&logoColor=white)](backend/app/main.py)
+[![React + Vite](https://img.shields.io/badge/React%2018%20%2B%20Vite-Frontend%20%3A3000-61DAFB?style=flat-square&logo=react&logoColor=black)](frontend/package.json)
+[![Langfuse](https://img.shields.io/badge/Langfuse-100%25%20Traceable-000000?style=flat-square)](docs/GOVERNANCE_AND_OBSERVABILITY.md)
+[![Power BI](https://img.shields.io/badge/Power%20BI-Star%20Schema%20Ready-F2C811?style=flat-square&logo=powerbi&logoColor=black)](powerbi/README.md)
 
-- `main`: dashboard, alert engine, agent workspace, human approval
-- `branch_of_Duy`: huong crawl data that, sync gia, va data evidence
+![GUARDIAN Mission Control Overview](assets/mission_control_overview.png)
+<!-- TODO: Bổ sung ảnh sơ đồ kiến trúc C4 tĩnh (assets/c4_architecture.png), ảnh chụp Langfuse Trace UI (assets/langfuse_trace.png) và Power BI Executive Dashboard (assets/powerbi_dashboard.png) khi hoàn thiện bộ ảnh portfolio. -->
 
-Ket qua la mot codebase co the demo duoc ngay, dong thoi mo rong tiep thanh pipeline production sau hackathon.
+---
 
-## 1. Muc tieu san pham
+## C1 — System Context (Business Problem & Omnichannel Scope)
 
-GUARDIAN giai quyet 4 van de chinh:
+### The Business Challenge
+Omnichannel health & beauty retail (such as **Guardian**) faces continuous **margin erosion** and **promotional noise** across marketplaces and specialty chains:
+- Competitors run hidden platform vouchers, flash sales, and bundle deals that distort headline list prices.
+- Out-of-stock listings and scraper outliers (`>50%` price spikes/drops) corrupt naive Competitive Price Index (CPI) alerts.
+- Unconstrained LLM repricing risks setting retail prices below cost floors, violating supplier Minimum Advertised Price (MAP) / margin agreements.
 
-1. Khi du lieu noi bo chi moi co barcode, ten san pham, gia ban thi phai nap vao he thong the nao.
-2. Khi chua co link Shopee, Hasaki, Lazada thi phai tim link doi thu the nao.
-3. Khi can cap nhat gia doi thu thi he thong co the scrape theo lo, thay vi nguoi dung bam tung SKU.
-4. Khi AI de xuat match gia thi van phai giu quyen phe duyet cho con nguoi.
+### 4 Core Engineering Pillars
+1. **Omnichannel Scale:** Monitors **200 SKUs** (preserving EAN-13 barcodes as strings) across **6 e-commerce channels** (`Shopee`, `Lazada`, `TikTok Shop`, `GrabMart`, `Hasaki`, `Pharmacity`) with **1,200 monitored links** and **8,400+ historical price records** across **7 snapshots** (`data/processed/competitor_mock.csv`).
+2. **Effective Net Price & Anomaly Cleansing:** Extracts post-voucher `net_price`, filters `OUT_OF_STOCK` listings, quarantines statistical price jumps **`> 50%`** (`is_suspicious = True`), and enforces a **24-hour freshness SLA** (`PRICING_FRESHNESS_HOURS = 24`).
+3. **Hybrid Multi-Agent + Margin Safety Gate:** Combines orchestrated AI agents with deterministic financial checks (`margin_if_matched_pct >= min_margin`, default `15%`) so no LLM can autonomously overwrite retail prices below floor.
+4. **Explainable Governance (HITL + Langfuse):** Every proposed action enters `agent_actions` in `Pending` state for operator `APPROVE` / `REJECT` review, with 100% execution tracing via Langfuse.
 
-## 2. Kien truc tong quan
+```mermaid
+flowchart TB
+    Operator["Commercial Operator / Category Manager<br/>(Reviews CPI Alerts & Approves HITL Actions)"]
+    Channels["6 E-Commerce Channels<br/>(Shopee, Lazada, TikTok Shop, GrabMart, Hasaki, Pharmacity)"]
+    System["GUARDIAN Pricing OS (AABW26-RHP3)<br/>Omnichannel Price Intelligence & Margin Protection"]
+    Langfuse["Langfuse Observability Platform<br/>(Agent Spans, Tool Latency & Trace URLs)"]
+    PowerBI["Power BI Executive Analytics<br/>(Star Schema: CPI & Margin Protection KPIs)"]
 
-```text
-Frontend React
-  -> hien Pricing Command, SKU Insights, Decision Desk, Guardrails
-
-FastAPI Backend
-  -> Products / Pricing / Alerts / Scraper / Agent / Sync APIs
-  -> import dataset CSV/JSON
-  -> discover competitor links
-  -> scrape hybrid
-  -> calculate CPI
-  -> tao alert
-  -> chay agent va approval workflow
-
-SQLite / PostgreSQL-compatible schema
-  -> Product
-  -> CompetitorLink
-  -> CompetitorPrice
-  -> PricingIndex
-  -> Alert
-  -> AgentTask
-  -> AgentAction
+    Operator -- "Uploads catalogs, configures min_margin,<br/>approves/rejects AgentActions" --> System
+    System -- "Surfaces KPIs, CPI alerts,<br/>& decision rationale" --> Operator
+    Channels -- "Public JSON APIs, Apify/Playwright,<br/>& fallback market prices" --> System
+    System -- "Emits root spans & tool events" --> Langfuse
+    System -- "Exports processed CSVs & DB tables" --> PowerBI
 ```
 
-## 3. Kien truc agent moi
+---
 
-Phan agent da duoc tach thanh cac folder theo vai tro:
+## C2 — Containers (Infrastructure & Architectural Decisions)
 
-```text
-backend/app/agents/
-  market_observer/
-    market_observer_agent.py
-    market_observer_tools.py
-  margin_guardian/
-    margin_guardian_agent.py
-    margin_guardian_tools.py
-  supplier_negotiator/
-    supplier_negotiator_agent.py
-    supplier_negotiator_tools.py
-  orchestrator/
-    agent_orchestrator.py
-  shared/
-    runtime_support.py
+### Key Architecture Decision Records (`.agent/architecture/`)
+- **[ADR-001: Hybrid Agentic Pricing & HITL Safety Gate](.agent/architecture/ADR-001-hybrid-agentic-pricing.md):** Uses a structured `Perceive → Reason → Act → Verify` loop where `MarginGuardianAgent` evaluates deterministic margin floors (`min_margin`) and queues `AgentAction` records (`Pending` → `Approved` / `Rejected`) instead of allowing autonomous price overwrites.
+- **[ADR-002: Defensive Hybrid Scraping](.agent/architecture/ADR-002-defensive-scraping.md):** Routes `Hasaki` and `Pharmacity` to zero-cost public JSON APIs, `Shopee` / `Lazada` / `TikTok Shop` / `GrabMart` to Apify/Playwright/Crawl4AI, and falls back deterministically to `mock_scraper.py` so the platform remains 100% operational even under anti-bot blocks.
+
+```mermaid
+flowchart LR
+    UI["Mission Control UI<br/>React 18 + Vite 4<br/>(:3000)"]
+    API["FastAPI Backend & Multi-Agent Runtime<br/>Uvicorn + SQLAlchemy + Langfuse SDK<br/>(:8001)"]
+    DB["Persistence Layer<br/>SQLite (backend/guardian.db, WAL)<br/>or PostgreSQL 15 (:5432)"]
+    Cache["Redis Cache (Optional)<br/>redis:7-alpine (:6379)"]
+    Ext["External Integrations<br/>6-Channel Scrapers | Langfuse | Power BI"]
+
+    UI -- "REST /api/v1/* (Axios + GZip)" --> API
+    API -- "SQLAlchemy ORM" --> DB
+    API -. "Optional caching" .-> Cache
+    API -- "Scrape & Trace" --> Ext
 ```
 
-Y nghia tung agent:
+### Container & Deployment Matrix
 
-- `Market Observer`: doc alert, lay gia doi thu hop le, tao decision context cho dashboard
-- `Margin Guardian`: tinh margin, quyet dinh `match` hay `negotiate`
-- `Supplier Negotiator`: tra policy theo rule/template, tao email draft
-- `Orchestrator`: dieu phoi toan bo vong chay agent
-- `Shared runtime`: log, Langfuse tracing client, tool execution wrapper
+| Container / Service | Technology | Port | Configuration / Entrypoint |
+|---|---|---|---|
+| **Mission Control Frontend** | React 18, Vite 4, Recharts, Axios | `:3000` | `frontend/vite.config.js`, `netlify.toml`, `frontend/vercel.json` |
+| **Backend API & Agent Runtime** | Python 3.11+, FastAPI, Uvicorn, Pydantic v2 | `:8001` | `backend/app/main.py`, `start.sh`, `render.yaml` |
+| **Primary Database** | SQLite (WAL mode default) / PostgreSQL 15 | `:5432` (PG) | `backend/app/db/session.py`, `docker-compose.yml` |
+| **Cache / Admin (Optional)** | Redis 7 (`redis:7-alpine`) / pgAdmin 4 | `:6379` / `:8080` | `docker-compose.yml` |
 
-## 4. Luong du lieu end-to-end
+---
 
-### 4.1 Dynamic ingestion
+## C3 — Components (Multi-Agent Pipeline & Data Quality SLAs)
 
-Nguoi dung upload `csv` hoac `json` qua:
+### Component Responsibilities (`backend/app/`)
 
-- `POST /api/v1/products/import-dataset`
-- alias cu van duoc giu: `POST /api/v1/products/import-csv`
+| Pipeline Stage | Core Modules | Key Logic, Thresholds & SLAs |
+|---|---|---|
+| **Data Ingestion & Link Discovery** | `services/data_ingestion.py`, `services/platform_mappers.py`, `services/link_discovery.py` | Preserves EAN-13 `barcode` as `str`; maps `FIELD_ALIASES` & `PLATFORM_URL_FIELDS` across 6 channels (1,200 links); extracts voucher amounts via regex (`30k` → `30,000 VND`) and computes `net_price`. |
+| **Hybrid Scraper & Anomaly Filter** | `scraper/scraper_engine.py`, `scraper/mock_scraper.py`, `services/data_quality.py` | Executes Public API / Apify / Playwright + deterministic fallback; excludes `OUT_OF_STOCK`; flags **`> 50%`** price jumps as `is_suspicious`; scores `data_quality_pct` against **`24h`** freshness SLA (`PRICING_FRESHNESS_HOURS = 24`). |
+| **Net Price & CPI Engine** | `services/channel_intelligence.py`, `services/cpi_calculator.py`, `services/business_kpis.py` | Computes `CPI = (guardian_price / avg_competitor_net_price) * 100`; triggers `Overpriced` / `Underpriced` alerts at **`±10%`** (`0.10`); flags `Competitor Undercutting` as `High` severity when undercut **`> 20%`**. |
+| **Hybrid 4-Agent Orchestration** | `agents/orchestrator/agent_orchestrator.py`, `agents/market_observer/`, `agents/margin_guardian/`, `agents/supplier_negotiator/` | `Perceive → Reason → Act`: `MarketObserver` selects clean reference price; `MarginGuardian` checks `margin_if_matched_pct >= min_margin` (`15%` default) → branches to **`AUTO_PRICE_MATCH`** or hands off to `SupplierNegotiator` (queries `backend/data/knowledge/supplier_policies.txt`) → **`SUPPLIER_EMAIL_DRAFT`**. |
+| **HITL Governance, Langfuse & BI** | `services/agent_runtime.py`, `routes/agent.py`, `agents/shared/runtime_support.py`, `powerbi/README.md` | Queues all proposals as `Pending` in `agent_actions`; `approve` updates `guardian_price` & recalculates CPI; wraps runs in Langfuse root spans; feeds Power BI Star Schema. |
 
-Importer se:
-
-1. Tu map cac cot pho bien nhu `barcode`, `name`, `guardian_price`, `cost_price`
-2. Tu nhan dien URL doi thu neu file co cac cot nhu `shopee_url`, `hasaki_url`, `lazada_url`
-3. Tao `Product`
-4. Tao `CompetitorLink` neu co URL san
-5. Sau do kich hoat scrape MVP cho tung SKU
-
-### 4.2 Link discovery
-
-Neu san pham chua co link doi thu, service `link_discovery.py` se tao search URL theo platform:
-
-- Shopee
-- Lazada
-- TikTok Shop
-- GrabMart
-- Pharmacity
-- Hasaki
-
-Muc tieu cua MVP la dam bao he thong luon co mot diem bat dau de scrape, ke ca khi du lieu dau vao chua day du.
-
-### 4.3 Hybrid scraping
-
-`scraper_engine.py` hien tai ket hop nhieu che do:
-
-- `Apify` cho marketplace
-- `Playwright` cho trang can render JS
-- `Crawl4AI` cho search page / web content
-- `simulate_competitor_price()` lam fallback
-
-Neu scrape that that bai, he thong van tra duoc du lieu fallback de pipeline demo khong bi dung.
-
-### 4.4 Pricing intelligence
-
-Sau moi lan ghi `CompetitorPrice`, he thong:
-
-1. Loai bo record `OUT_OF_STOCK`, `net_price = None`, va `is_suspicious = True`
-2. Tinh `average_competitor_price`
-3. Tinh `CPI = guardian_price / average_competitor_price * 100`
-4. Tao `PricingIndex`
-5. Tao `Alert`
-
-### 4.5 Agent + human approval
-
-Agent chay theo luong:
-
-1. Co the refresh market data
-2. Lay unresolved alerts
-3. Tinh margin hien tai va margin neu match gia
-4. Chon `match` hoac `negotiate`
-5. Tao `AgentAction`
-6. Nguoi dung approve / reject
-
-`AUTO_PRICE_MATCH` chi duoc ap dung khi nguoi dung approve.
-
-### 4.6 Daily autonomous cycle
-
-Theo brief `hybrid scheduler`, backend hien tai da co scheduler chay ngam moi `86400` giay, tuc `1 ngay`.
-
-Moi chu ky, he thong se:
-
-1. refresh market data
-2. tinh lai CPI va alerts
-3. chay agent orchestration
-4. tao recommendation moi neu co case can xu ly
-
-Trang thai agent va scheduler co the xem qua:
-
-- `GET /api/v1/agent/runtime-status`
-
-## 5. Frontend
-
-Frontend da duoc doi thanh mot shell van hanh ro rang hon:
-
-- `Pricing Command`: overview va decision queue
-- `SKU Insights`: drill-down tung san pham
-- `Decision Desk`: run decision cycle, xem logs, approve actions
-- `Guardrails`: threshold, upload dataset, seed demo
-
-Mac dinh frontend goi backend tai:
-
-```text
-http://127.0.0.1:8001/api/v1
+```mermaid
+flowchart LR
+    Ingest["data_ingestion.py<br/>platform_mappers.py<br/>link_discovery.py"] --> Scraper["scraper_engine.py<br/>mock_scraper.py<br/>data_quality.py (>50% filter, 24h SLA)"]
+    Scraper --> CPI["channel_intelligence.py<br/>cpi_calculator.py (±10% CPI, >20% undercut)<br/>business_kpis.py"]
+    CPI --> Orch["agent_orchestrator.py<br/>+ market_observer_agent.py"]
+    Orch --> Margin["margin_guardian_agent.py<br/>(margin_if_matched_pct vs min_margin)"]
+    Margin -- ">= 15% (Match)" --> Match["AgentAction: AUTO_PRICE_MATCH<br/>(status = Pending)"]
+    Margin -- "< 15% (Protect)" --> Neg["supplier_negotiator_agent.py<br/>-> SUPPLIER_EMAIL_DRAFT (Pending)"]
+    Match --> HITL["routes/agent.py (HITL Approve/Reject)<br/>+ runtime_support.py (Langfuse)"]
+    Neg --> HITL
 ```
 
-Co the doi qua env:
+---
+
+## C4 — Code, Worktree & Operations
+
+### 1. Actual Repository Worktree
 
 ```text
-VITE_API_ORIGIN=http://127.0.0.1:8001
+guardian-pricing-os/
+├── .agent/                      # AI governance: ADRs, coding standards, AABW26-RHP3 system spec
+├── assets/                      # Visual portfolio assets (mission_control_overview.png)
+├── backend/
+│   ├── app/
+│   │   ├── agents/              # orchestrator/, market_observer/, margin_guardian/, supplier_negotiator/, shared/
+│   │   ├── db/                  # models.py (7 SQLAlchemy tables), session.py (SQLite WAL / PostgreSQL)
+│   │   ├── routes/              # products.py, pricing.py, alerts.py, scraper.py, agent.py, sync.py
+│   │   ├── scraper/             # scraper_engine.py, mock_scraper.py
+│   │   ├── services/            # cpi_calculator, data_quality, channel_intelligence, business_kpis, ...
+│   │   ├── config.py            # BaseSettings, config.json loader, scrape_cost_per_platform
+│   │   ├── schemas.py           # Pydantic v2 schemas
+│   │   └── main.py              # FastAPI entrypoint (:8001)
+│   ├── data/                    # config.json, knowledge/supplier_policies.txt, test fixtures
+│   ├── pytest.ini               # Pytest root configuration
+│   └── tests/                   # conftest.py, unit/ (5 suites), integration/ (5 suites)
+├── configs/                     # Centralized YAML rules (pricing_rules.yaml, channels.yaml)
+├── data/
+│   ├── raw/                     # Immutable raw Shopee scraper JSON dumps
+│   ├── processed/               # sku_master.csv (200 SKUs), competitor_mock.csv (8,400 rows), five_sku_dataset.json
+│   └── metadata/                # channel_inventory.csv (6 channels × 200 SKUs = 1,200 links)
+├── docs/                        # SRS/SDD, Knowledge Map, Architecture, QA, archive/, templates
+├── frontend/
+│   ├── src/                     # App.jsx, api.js, dataCache.js, index.css, pages/ (5 Mission Control views)
+│   ├── vite.config.js           # Vite dev server (:3000)
+│   └── vercel.json              # Vercel SPA deployment config
+├── powerbi/                     # Star Schema & DAX KPI guide (README.md)
+├── scripts/                     # generate_mock_data.py, verify_langfuse_tracing.py, test_*.py
+├── AGENTS.md                    # Workspace boundaries & Conventional Commits rules
+├── docker-compose.yml           # PostgreSQL 15 (:5432), Redis 7 (:6379), pgAdmin (:8080)
+├── netlify.toml                 # Netlify frontend build config
+├── render.yaml                  # Render backend blueprint
+└── start.sh                     # Unified local startup script (:8001 + :3000)
 ```
 
-## 6. API quan trong
+### 2. Quickstart & Local Operations
 
-### Products
+```bash
+# 1. Configure environment variables
+cp .env.example .env
 
-- `GET /api/v1/products`
-- `GET /api/v1/products/{product_id}`
-- `POST /api/v1/products`
-- `PUT /api/v1/products/{product_id}`
-- `POST /api/v1/products/import-dataset`
-- `POST /api/v1/products/import-csv`
-- `POST /api/v1/products/seed-demo`
+# 2. One-command startup (installs missing deps, boots FastAPI :8001 & Vite :3000)
+./start.sh
+```
 
-### Pricing
+<details>
+<summary>Manual Startup, Optional PostgreSQL (Docker), and Langfuse Verification</summary>
 
-- `GET /api/v1/pricing/overview`
-- `GET /api/v1/pricing/cpi-index`
-
-### Alerts
-
-- `GET /api/v1/alerts`
-- `POST /api/v1/alerts/{alert_id}/resolve`
-
-### Scraper
-
-- `POST /api/v1/scraper/trigger`
-- `GET /api/v1/scraper/status`
-- `GET /api/v1/scraper/branch-samples`
-
-### Agent
-
-- `POST /api/v1/agent/run`
-- `GET /api/v1/agent/briefing`
-- `GET /api/v1/agent/tasks`
-- `GET /api/v1/agent/actions`
-- `GET /api/v1/agent/runtime-status`
-- `POST /api/v1/agent/actions/{action_id}/approve`
-- `POST /api/v1/agent/actions/{action_id}/reject`
-- `GET /api/v1/agent/config`
-- `POST /api/v1/agent/config`
-
-### Omnichannel intelligence
-
-- `GET /api/v1/pricing/channel-index`
-  - CPI theo tung kenh, voi `100` la parity
-  - coverage tren catalog 200 SKU
-  - freshness SLA 24 gio
-  - data quality, voucher, bundle, flash sale va pricing opportunity
-
-### Sync
-
-- `POST /api/sync-price/{barcode}?platform=Hasaki`
-
-## 7. Chay du an
-
-### Backend
-
-```powershell
-py -3.12 -m venv .venv312
-.venv312\Scripts\activate
-pip install -r backend\requirements.txt
+```bash
+# Start Backend (:8001) with SQLite WAL default
 cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
-```
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 
-Docs:
-
-```text
-http://127.0.0.1:8001/docs
-```
-
-### Frontend
-
-```powershell
+# Start Frontend (:3000)
 cd frontend
 npm install
 npm run dev
+
+# Optional: Boot PostgreSQL (:5432), Redis (:6379), and pgAdmin (:8080)
+docker compose up -d
+
+# Verify Langfuse end-to-end tracing against running backend
+python scripts/verify_langfuse_tracing.py
 ```
 
-App:
+</details>
 
-```text
-http://127.0.0.1:3000
-```
+### 3. REST API Endpoints (`FastAPI :8001`)
 
-### Fresh clone va database rong
+| Router | Prefix | Endpoints |
+|---|---|---|
+| `products.py` | `/api/v1/products` | `GET /`, `GET /{product_id}`, `POST /`, `PUT /{product_id}`, `DELETE /{product_id}`, `POST /import-csv`, `POST /import-dataset`, `POST /seed-demo` |
+| `pricing.py` | `/api/v1/pricing` | `GET /channel-index`, `GET /visualization`, `GET /overview`, `GET /cpi-index` |
+| `alerts.py` | `/api/v1/alerts` | `GET /`, `POST /{alert_id}/resolve` |
+| `scraper.py` | `/api/v1/scraper` | `POST /trigger`, `GET /status`, `GET /branch-samples` |
+| `agent.py` | `/api/v1/agent` | `POST /run`, `GET /briefing`, `GET /tasks`, `GET /tasks/{task_id}`, `GET /actions`, `POST /actions/{action_id}/approve`, `POST /actions/{action_id}/reject`, `GET /config`, `POST /config`, `GET /runtime-status`, `GET /kpis` |
+| `sync.py` | `/api` | `POST /sync-price/{barcode}` |
 
-File `guardian.db` khong duoc commit vao Git. O moi truong `development`, `demo`, `local` hoac `test`, backend mac dinh dung:
+### 4. Quality Assurance (`pytest`)
+Tests are partitioned into `backend/tests/unit/` (5 suites) and `backend/tests/integration/` (5 suites) with shared SQLite in-memory fixtures in `backend/tests/conftest.py`:
 
-```text
-AUTO_SEED_DEMO=True
-```
-
-Lan startup dau tien se chi seed khi bang `products` rong:
-
-- 200 products
-- 8.400 competitor price observations
-- 1.200 competitor links
-- 6 channels
-
-Neu catalog da co du lieu import, startup giu nguyen va khong seed lai. Dat `AUTO_SEED_DEMO=False` hoac `ENV=production` de tat co che nay.
-
-Kiem tra startup:
-
-```text
-GET http://127.0.0.1:8001/
-```
-
-Field `bootstrap.seeded` cho biet database vua duoc khoi tao hay da giu catalog cu. Pricing Command cung hien Backend API `Online/Offline`, loi endpoint, va nut `Load demo data` khi database rong.
-
-## 8. Trang thai hien tai
-
-Da co:
-
-- dynamic ingestion CSV/JSON
-- competitor link registry
-- search-driven link discovery
-- hybrid scrape fallback
-- CPI + alert engine
-- agent architecture tach folder ro rang
-- daily autonomous scheduler 1 ngay / lan
-- human approval workflow
-- UI dashboard moi theo kieu operator console
-- fresh-clone bootstrap va empty-state recovery
-- scorecard bam sat `P3.pdf`: 200 SKU, 6 kenh, CPI theo kenh, freshness va promotion intelligence
-- bo test backend chay full seed 200 SKU
-
-Con gioi han:
-
-- link discovery hien tai la MVP theo search URL, chua phai catalog matching production-grade
-- chua co queue worker, auth, audit log, va deployment production
-- scheduler hien tai la in-process background thread, hop cho MVP nhung chua phai distributed scheduler
-
-## 9. Kiem thu
-
-```powershell
+```bash
 cd backend
-..\.venv312\Scripts\python.exe -m pytest -q
-
-cd ..\frontend
-npm.cmd run build
+python -m pytest
 ```
 
-Bo test hien tai kiem tra:
+- **Unit (`backend/tests/unit/`):** `test_agent_decisions.py`, `test_business_kpis.py`, `test_channel_intelligence.py`, `test_ingestion_and_mapping.py`, `test_startup_bootstrap.py`
+- **Integration (`backend/tests/integration/`):** `test_agent_actions.py`, `test_alert_routes.py`, `test_demo_seed.py`, `test_live_runtime.py`, `test_product_routes.py`
 
-- CPI theo kenh chi dung latest clean observation
-- effective price sau voucher
-- import transactional va parse gia VND
-- agent chon dung market reference
-- static seed route khong bi route product ID bat nham
-- full seed dung 200 SKU, 8.400 price rows, 1.200 links va 6 kenh
+---
 
-## 10. Tai lieu nen doc tiep
+## Documentation Map & Project Context
 
-- [Codebase documentation tong hop](docs/CODEBASE_DOCUMENTATION.md)
+| Document | Focus |
+|---|---|
+| [docs/PROJECT_SPECIFICATION.md](docs/PROJECT_SPECIFICATION.md) | Complete SRS/SDD grounded 100% in source code |
+| [docs/KNOWLEDGE_MAP.md](docs/KNOWLEDGE_MAP.md) | Master directory, module, and documentation index |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture and Multi-Agent pipeline |
+| [docs/PRICING_AND_ANOMALY_LOGIC.md](docs/PRICING_AND_ANOMALY_LOGIC.md) | CPI formulas, `>50%` anomaly filter, and margin floors |
+| [docs/GOVERNANCE_AND_OBSERVABILITY.md](docs/GOVERNANCE_AND_OBSERVABILITY.md) | HITL state machine, Langfuse tracing, and `.agent/` ADRs |
+| [docs/END_TO_END_WORKFLOW.md](docs/END_TO_END_WORKFLOW.md) | Ingestion → Scrape → CPI → Agent → HITL walkthrough |
+| [docs/API_AND_CODEBASE_GUIDE.md](docs/API_AND_CODEBASE_GUIDE.md) | FastAPI endpoints, SQLAlchemy schema, and React pages |
+| [docs/DEPLOYMENT_AND_QA.md](docs/DEPLOYMENT_AND_QA.md) | Local quickstart, Render/Vercel deploy, and Pytest QA |
+| [powerbi/README.md](powerbi/README.md) | Power BI Star Schema (`sku_master` + `price_history`) & DAX KPIs |
 
-- [CODEBASE_GUIDE.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/CODEBASE_GUIDE.md)
-- [End-to-end workflow va database modes](docs/END_TO_END_WORKFLOW.md)
-- [Current architecture](docs/ARCHITECTURE_DIAGRAM.md)
-- [Top-5 competition strategy](docs/TOP5_COMPETITION_STRATEGY.md)
-- [TECHNICAL_EXPLANATION.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/TECHNICAL_EXPLANATION.md)
-- [docs/ARCHITECTURE_DIAGRAM.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/docs/ARCHITECTURE_DIAGRAM.md)
-- [docs/CONFIG_AND_DEPLOY_GUIDE.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/docs/CONFIG_AND_DEPLOY_GUIDE.md)
-- [docs/pitch_deck_draft.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/docs/pitch_deck_draft.md)
-- [docs/JUDGE_DEMO_RUNBOOK.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/docs/JUDGE_DEMO_RUNBOOK.md)
-- [docs/TOP5_COMPETITION_STRATEGY.md](/C:/Users/ADMIN/Desktop/tailieuhoc/STUDYYY/REPO/P3_TRACK-DETAIL-AND-HOSPILALITY/docs/TOP5_COMPETITION_STRATEGY.md)
+### Hackathon & Work-Package Context (`AABW26-RHP3`)
+Developed for **Agentic AI Build Week 2026 — Retail & Hospitality Track (Problem 3)** and structured across 5 Work Packages (`WP01` Data Ingestion & Normalization, `WP02` Hybrid Omnichannel Scraping & Anomaly Filtering, `WP03` Quantitative CPI & Margin Guardrails, `WP04` Multi-Agent Orchestration & HITL Mission Control, `WP05` Langfuse Observability, Testing & Deployment). The original pre-refactor hackathon snapshot is preserved on branch `archive/hackathon-aabw26-mvp` (and `archive/AABW26-RHP3_hackathon-snapshot`).
