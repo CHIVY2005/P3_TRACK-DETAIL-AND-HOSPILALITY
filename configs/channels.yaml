@@ -1,0 +1,39 @@
+# Monitored Omnichannel Retailers — Guardian Pricing OS (AABW26-RHP3)
+
+channels:
+  - name: Shopee
+    slug: shopee
+    strategy: apify_or_playwright_fallback
+    scrape_cost_tier: paid_or_fallback
+    active: true
+
+  - name: Lazada
+    slug: lazada
+    strategy: playwright_or_mock_fallback
+    scrape_cost_tier: fallback
+    active: true
+
+  - name: TikTok Shop
+    slug: tiktok_shop
+    strategy: playwright_or_mock_fallback
+    scrape_cost_tier: fallback
+    active: true
+
+  - name: GrabMart
+    slug: grabmart
+    strategy: playwright_or_mock_fallback
+    scrape_cost_tier: fallback
+    active: true
+
+  - name: Hasaki
+    slug: hasaki
+    strategy: public_api_direct
+    scrape_cost_tier: free
+    active: true
+
+  - name: Pharmacity
+    slug: pharmacity
+    strategy: public_api_direct
+    scrape_cost_tier: free
+    active: true
+

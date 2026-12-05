@@ -238,18 +238,18 @@ def create_mock_data():
                 })
                 
     # 3. Write to CSV files
-    with open("data/sku_master.csv", "w", newline="", encoding="utf-8") as f:
+    with open("data/processed/sku_master.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["id", "barcode", "name", "category", "guardian_price", "cost_price", "image_url", "description"])
         writer.writeheader()
         writer.writerows(sku_master)
         
-    with open("data/competitor_mock.csv", "w", newline="", encoding="utf-8") as f:
+    with open("data/processed/competitor_mock.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["product_id", "competitor_name", "raw_price", "discount", "net_price", "stock_status", "is_suspicious", "voucher_details", "promo_mechanics", "url", "scraped_at"])
         writer.writeheader()
         writer.writerows(competitor_prices)
         
-    print(f"Successfully generated 200 products in data/sku_master.csv")
-    print(f"Successfully generated competitor mock prices in data/competitor_mock.csv")
+    print(f"Successfully generated 200 products in data/processed/sku_master.csv")
+    print(f"Successfully generated competitor mock prices in data/processed/competitor_mock.csv")
     
     return sku_master, competitor_prices
 

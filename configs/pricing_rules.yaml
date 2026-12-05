@@ -1,0 +1,25 @@
+# Centralized Pricing & Anomaly Guardrail Rules
+# Mirrored from backend/app/config.py and backend/data/config.json
+
+project_code: AABW26-RHP3
+catalog:
+  target_sku_count: 200
+  freshness_sla_hours: 24
+
+alerts:
+  cpi_underprice_threshold: 0.10   # ±10% CPI deviation alert (ALERT_UNDERPRICE_THRESHOLD)
+  cpi_overprice_threshold: 0.10    # ±10% CPI deviation alert (ALERT_OVERPRICE_THRESHOLD)
+  severe_undercut_threshold: 0.20  # >20% undercut triggers high-severity alert
+
+data_quality:
+  anomaly_price_jump_threshold: 0.50  # >50% jump quarantined as is_suspicious=true
+
+margin_protection:
+  default_min_gross_margin: 0.15   # 15% minimum gross margin floor (backend/data/config.json)
+  require_hitl_approval: true      # PENDING -> APPROVE / REJECT via Mission Control
+  custom_instruction: "Tối ưu hóa biên lợi nhuận đồng thời duy trì khả năng cạnh tranh cao ở kênh Shopee, lazada, hasaki,pharmacity."
+
+scheduler:
+  enabled: true
+  interval_seconds: 86400          # 24h cycle
+
