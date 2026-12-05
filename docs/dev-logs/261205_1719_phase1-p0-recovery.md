@@ -28,3 +28,4 @@
   - `POST /api/v1/scraper/trigger` (`product_id=1`): `202 Accepted`
   - `POST /api/sync-price/8933321819605`: `200 OK` (`status = success`)
 - **Frontend `npm.cmd run build`:** `✓ built in 7.38s` (`0` errors).
+

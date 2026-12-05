@@ -21,3 +21,4 @@
 - **Backend `python -m pytest -v --tb=short`:** `19 passed, 5 warnings in 3.85s` (`0` failed).
 - **Frontend `npm.cmd run build`:** `✓ built in 7.48s` (`0` errors).
 - **Matching Test `python scripts/test_matching_agent.py`:** `Case 1 REJECTED (-0.23)`, `Case 2 APPROVED & MATCHED (0.88)`.
+

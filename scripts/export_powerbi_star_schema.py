@@ -128,3 +128,4 @@ def export_star_schema() -> dict:
 if __name__ == "__main__":
     summary = export_star_schema()
     print(f"Exported Power BI Star Schema to {summary['output_dir']}: {summary}")
+

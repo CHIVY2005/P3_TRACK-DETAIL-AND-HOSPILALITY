@@ -54,3 +54,4 @@ CALCULATE(
     COUNTROWS(fact_agent_actions),
     fact_agent_actions[status] IN {"Approved", "Executed"}
 )
+
