@@ -6,6 +6,8 @@
 >
 > **Interactive Architecture & Onboarding:** Explore the **[Living Knowledge Map (`docs/KNOWLEDGE_MAP.md`)](docs/KNOWLEDGE_MAP.md)** for a clickable Mermaid neural graph, a 15-minute onboarding path, and a 3-level collapsible breakdown of every module and formula.
 
+[▶️[AABW26-RHP3] Guardian_Pricing_OS_Management_and_Logs](https://docs.google.com/spreadsheets/d/1t0bYSl4Ur_Bil334UOpe1OXsJ6x4Iiu5qyVBdOaH_j4/edit?usp=sharing)
+
 [![Project Code](https://img.shields.io/badge/Project%20Code-AABW26--RHP3-0A66C2?style=flat-square)](https://github.com/CHIVY2005/P3_TRACK-DETAIL-AND-HOSPILALITY)
 [![Event](https://img.shields.io/badge/Agentic%20AI%20Build%20Week-2026%20%28Problem%203%29-6366F1?style=flat-square)](docs/PROJECT_SPECIFICATION.md)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](backend/requirements.txt)
