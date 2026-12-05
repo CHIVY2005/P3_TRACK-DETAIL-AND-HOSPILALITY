@@ -3,22 +3,26 @@ import axios from 'axios'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ExternalLink, Search } from 'lucide-react'
 import { API_BASE_URL } from '../api.js'
+import { getCache, setCache } from '../dataCache.js'
 
 function ProductInsights() {
-  const [products, setProducts] = useState([])
-  const [selectedProductId, setSelectedProductId] = useState('')
+  const cachedProducts = getCache('productInsights') ?? []
+  const [products, setProducts] = useState(cachedProducts)
+  const [selectedProductId, setSelectedProductId] = useState(cachedProducts[0]?.id ?? '')
   const [productDetail, setProductDetail] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [historyRange, setHistoryRange] = useState(7)
+  const [loading, setLoading] = useState(cachedProducts.length === 0)
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        setLoading(true)
+        if (getCache('productInsights') === null) setLoading(true)
         const res = await axios.get(`${API_BASE_URL}/pricing/cpi-index`)
+        setCache('productInsights', res.data)
         setProducts(res.data)
         if (res.data.length > 0) {
-          setSelectedProductId(res.data[0].id)
+          setSelectedProductId((prev) => prev || res.data[0].id)
         }
       } catch (err) {
         console.error('Error fetching product list', err)
@@ -45,12 +49,14 @@ function ProductInsights() {
     fetchProductDetail()
   }, [selectedProductId])
 
+  const query = searchQuery.toLowerCase()
   const filteredProducts = products.filter(
     (product) =>
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) || product.barcode.includes(searchQuery)
+      (product.name || '').toLowerCase().includes(query) ||
+      String(product.barcode || '').includes(searchQuery)
   )
 
-  const chartData = getChartData(productDetail)
+  const chartData = getChartData(productDetail, historyRange)
   const latestCompetitorRows = getLatestCompetitorRows(productDetail)
   const currentCPI = products.find((product) => product.id === Number(selectedProductId))?.competitor_index || 100
 
@@ -203,14 +209,17 @@ function ProductInsights() {
                                     : `${formatSignedCurrency(diff)} (${Math.round(diffPct)}%)`}
                             </td>
                             <td>
-                              {priceRow.url ? (
-                                <a href={priceRow.url} target="_blank" rel="noreferrer" className="inline-link-button">
-                                  <ExternalLink size={13} />
-                                  Open
-                                </a>
-                              ) : (
-                                '-'
-                              )}
+                              {(() => {
+                                const sourceUrl = buildSourceUrl(priceRow.competitor_name, productDetail.name, priceRow.url)
+                                return sourceUrl ? (
+                                  <a href={sourceUrl} target="_blank" rel="noreferrer" className="inline-link-button">
+                                    <ExternalLink size={13} />
+                                    Open
+                                  </a>
+                                ) : (
+                                  '-'
+                                )
+                              })()}
                             </td>
                           </tr>
                         )
@@ -222,7 +231,20 @@ function ProductInsights() {
 
               <section className="section-card glass">
                 <div className="section-header">
-                  <div className="section-title">7-day price history</div>
+                  <div className="section-title">
+                    {historyRange === 1 ? 'Intraday price history (theo giờ)' : `${historyRange}-day price history`}
+                  </div>
+                  <div className="range-toggle">
+                    {[1, 3, 7].map((range) => (
+                      <button
+                        key={range}
+                        className={`range-toggle-btn ${historyRange === range ? 'active' : ''}`}
+                        onClick={() => setHistoryRange(range)}
+                      >
+                        {range === 1 ? '1 ngày' : `${range} ngày`}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div style={{ width: '100%', height: 300 }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -245,7 +267,7 @@ function ProductInsights() {
                       <Line type="monotone" dataKey="Lazada" stroke="#2563eb" strokeWidth={1.5} dot={{ r: 3 }} />
                       <Line type="monotone" dataKey="TikTok Shop" stroke="#111827" strokeWidth={1.5} dot={{ r: 3 }} />
                       <Line type="monotone" dataKey="GrabMart" stroke="#0f9f72" strokeWidth={1.5} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="Hasaki" stroke="#d97706" strokeWidth={1.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="Hasaki" stroke="#9b7c00" strokeWidth={1.5} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -271,30 +293,73 @@ function Metric({ label, value, tone = 'neutral' }) {
   )
 }
 
-function getChartData(productDetail) {
+// Backend lưu scraped_at là UTC nhưng chuỗi có thể thiếu hậu tố múi giờ.
+// Nếu thiếu 'Z'/offset thì coi như UTC để tránh lệch theo giờ máy (vd +07).
+function parseTs(value) {
+  if (!value) return new Date(NaN)
+  const hasTz = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(value)
+  return new Date(hasTz ? value : `${value}Z`)
+}
+
+// Mau stored url thuong la link product-detail gia (id bia) -> 404. Search URL theo
+// ten san pham luon resolve, nen uu tien search cho cac platform da biet.
+const SEARCH_TEMPLATES = {
+  Shopee: 'https://shopee.vn/search?keyword=',
+  Lazada: 'https://www.lazada.vn/catalog/?q=',
+  Pharmacity: 'https://www.pharmacity.vn/tim-kiem?q=',
+  Hasaki: 'https://hasaki.vn/catalogsearch/result/?q=',
+  'TikTok Shop': 'https://www.tiktok.com/search/product?q=',
+  GrabMart: 'https://food.grab.com/vn/vi/search?q=',
+}
+
+function buildSourceUrl(competitorName, productName, storedUrl) {
+  const template = SEARCH_TEMPLATES[competitorName]
+  if (template && productName) {
+    return `${template}${encodeURIComponent(productName)}`
+  }
+  return storedUrl || null
+}
+
+function getChartData(productDetail, rangeDays = 7) {
   if (!productDetail?.competitor_prices) return []
 
-  const dateGroups = {}
   const sortedRows = [...productDetail.competitor_prices].sort(
-    (a, b) => new Date(a.scraped_at).getTime() - new Date(b.scraped_at).getTime()
+    (a, b) => parseTs(a.scraped_at).getTime() - parseTs(b.scraped_at).getTime()
   )
+  if (sortedRows.length === 0) return []
 
-  sortedRows.forEach((row) => {
-    const dateValue = new Date(row.scraped_at)
-    const dateKey = dateValue.toISOString().slice(0, 10)
-    if (!dateGroups[dateKey]) {
-      dateGroups[dateKey] = {
-        sortKey: dateKey,
-        date: dateValue.toLocaleDateString('en-GB', { month: '2-digit', day: '2-digit' }),
+  // Chỉ giữ các bản ghi trong cửa sổ rangeDays gần nhất tính từ lần scrape mới nhất.
+  const latestTime = parseTs(sortedRows[sortedRows.length - 1].scraped_at).getTime()
+  const windowStart = latestTime - rangeDays * 24 * 60 * 60 * 1000
+  const rows = sortedRows.filter((row) => parseTs(row.scraped_at).getTime() >= windowStart)
+
+  // range = 1 ngày: gom theo giờ:phút (intraday) để thấy từng lần scrape.
+  // range > 1 ngày: gom theo ngày, giữ giá cuối cùng trong ngày.
+  const intraday = rangeDays === 1
+  const groups = {}
+
+  rows.forEach((row) => {
+    const dateValue = parseTs(row.scraped_at)
+    // Gom nhóm theo giờ/ngày ĐỊA PHƯƠNG để nhãn trục khớp giờ người dùng.
+    const localMs = dateValue.getTime() - dateValue.getTimezoneOffset() * 60000
+    const localIso = new Date(localMs).toISOString()
+    const groupKey = intraday ? localIso.slice(0, 16) : localIso.slice(0, 10)
+    if (!groups[groupKey]) {
+      groups[groupKey] = {
+        sortKey: groupKey,
+        date: intraday
+          ? dateValue.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+          : dateValue.toLocaleDateString('en-GB', { month: '2-digit', day: '2-digit' }),
         Guardian: productDetail.guardian_price,
       }
     }
-    dateGroups[dateKey][row.competitor_name] = row.net_price
+    groups[groupKey][row.competitor_name] = row.net_price
   })
 
-  return Object.values(dateGroups)
+  const limit = intraday ? 24 : rangeDays
+  return Object.values(groups)
     .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
-    .slice(-7)
+    .slice(-limit)
 }
 
 function getLatestCompetitorRows(productDetail) {
@@ -302,7 +367,7 @@ function getLatestCompetitorRows(productDetail) {
 
   const latestByChannel = new Map()
   const sortedRows = [...productDetail.competitor_prices].sort((a, b) => {
-    const timeDelta = new Date(b.scraped_at).getTime() - new Date(a.scraped_at).getTime()
+    const timeDelta = parseTs(b.scraped_at).getTime() - parseTs(a.scraped_at).getTime()
     return timeDelta || b.id - a.id
   })
 

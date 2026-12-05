@@ -9,14 +9,12 @@ from app.db import models
 SEARCH_URL_TEMPLATES = {
     "Shopee": "https://shopee.vn/search?keyword={query}",
     "Lazada": "https://www.lazada.vn/catalog/?q={query}",
-    "TikTok Shop": "https://www.tiktok.com/search?q={query}",
-    "GrabMart": "https://www.grab.com/vn/food/?q={query}",
     "Pharmacity": "https://www.pharmacity.vn/tim-kiem?q={query}",
     "Hasaki": "https://hasaki.vn/tim-kiem?q={query}",
 }
 
 
-def ensure_competitor_link(db: Session, product: models.Product, platform: str) -> Optional[models.CompetitorLink]:
+def ensure_competitor_link(db: Session, product: models.Product, platform: str, commit: bool = True) -> Optional[models.CompetitorLink]:
     existing = (
         db.query(models.CompetitorLink)
         .filter(models.CompetitorLink.product_id == product.id, models.CompetitorLink.platform == platform)
@@ -37,8 +35,11 @@ def ensure_competitor_link(db: Session, product: models.Product, platform: str) 
         discovery_method="search-driven",
     )
     db.add(link)
-    db.commit()
-    db.refresh(link)
+    if commit:
+        db.commit()
+        db.refresh(link)
+    else:
+        db.flush()
     return link
 
 

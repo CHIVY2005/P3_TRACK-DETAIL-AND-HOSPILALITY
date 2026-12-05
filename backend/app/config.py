@@ -21,9 +21,16 @@ class Settings(BaseSettings):
 
     # Backwards compatibility / defaults
     ENV: str = "development"
+    AUTO_SEED_DEMO: bool = True
 
     # Database engine selection
     USE_SQLITE: bool = True
+    SQLITE_DB_PATH: str = ""
+
+    # Full connection string (Neon/Supabase/etc). If set, overrides the fields below.
+    # Accepts either DATABASE_URL or the legacy DB_URL name used in .env.
+    DATABASE_URL: str = ""
+    DB_URL: str = ""
 
     # PostgreSQL Database Config
     DB_HOST: str = "localhost"
@@ -61,10 +68,24 @@ class Settings(BaseSettings):
 
     @property
     def sqlalchemy_database_uri(self) -> str:
+        # Hybrid switch: USE_SQLITE=True forces the fast local file (instant, for demos)
+        # even when a remote DB_URL is present. Set USE_SQLITE=False to use Supabase.
         if self.USE_SQLITE:
             backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             db_path = os.path.join(backend_dir, "guardian.db")
             return f"sqlite:///{db_path}"
+
+        # Otherwise a full connection string (Neon/Supabase) wins over the split fields.
+        full_url = self.DATABASE_URL or self.DB_URL
+        if full_url:
+            url = full_url.strip()
+            # SQLAlchemy needs the "postgresql://" scheme, not the legacy "postgres://".
+            if url.startswith("postgres://"):
+                url = "postgresql://" + url[len("postgres://"):]
+            # Managed Postgres requires SSL; add it if the URL doesn't mention it.
+            if url.startswith("postgresql://") and "sslmode=" not in url:
+                url += ("&" if "?" in url else "?") + "sslmode=require"
+            return url
         return f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
     @property
@@ -92,6 +113,33 @@ def get_agent_config() -> dict:
         "min_margin": 0.15,
         "custom_instruction": "Toi uu hoa bien loi nhuan dong thoi duy tri kha nang canh tranh cao o kenh Shopee.",
     }
+
+
+# Don gia (VND) uoc luong cho moi lan cao du lieu tren tung platform.
+# Dung de tinh chi phi scrape va luu vao DB.
+DEFAULT_SCRAPE_COST_PER_PLATFORM = {
+    "Shopee": 300.0,      # Apify (tra phi)
+    "Lazada": 300.0,      # Apify (tra phi)
+    "Pharmacity": 0.0,    # API JSON cong khai - mien phi
+    "Hasaki": 0.0,        # API JSON cong khai - mien phi
+    "TikTok Shop": 350.0,
+    "GrabMart": 250.0,
+}
+DEFAULT_SCRAPE_COST_FALLBACK = 250.0
+
+
+def get_scrape_cost_config() -> dict:
+    """Doc bang don gia scrape tu config.json, mac dinh la bang tren."""
+    cfg = get_agent_config()
+    table = cfg.get("scrape_cost_per_platform")
+    if isinstance(table, dict) and table:
+        return table
+    return DEFAULT_SCRAPE_COST_PER_PLATFORM
+
+
+def get_scrape_cost_for(platform: str) -> float:
+    table = get_scrape_cost_config()
+    return float(table.get(platform, DEFAULT_SCRAPE_COST_FALLBACK))
 
 
 def save_agent_config(config_data: dict):
