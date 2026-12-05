@@ -45,6 +45,120 @@ SQLite / PostgreSQL-compatible schema
   -> AgentAction
 ```
 
+## Cấu trúc dự án (Project Structure)
+
+```text
+.
+|-- CODEBASE_GUIDE.md
+|-- README.md
+|-- TECHNICAL_EXPLANATION.md
+|-- backend_boot.out.log
+|-- backend
+|   |-- app
+|   |   |-- agents
+|   |   |   |-- margin_guardian
+|   |   |   |   |-- margin_guardian_agent.py
+|   |   |   |   |-- margin_guardian_tools.py
+|   |   |   |-- market_observer
+|   |   |   |   |-- market_observer_agent.py
+|   |   |   |   |-- market_observer_tools.py
+|   |   |   |-- orchestrator
+|   |   |   |   |-- agent_orchestrator.py
+|   |   |   |-- shared
+|   |   |   |   |-- runtime_support.py
+|   |   |-- config.py
+|   |   |-- db
+|   |   |   |-- models.py
+|   |   |   |-- session.py
+|   |   |-- main.py
+|   |   |-- routes
+|   |   |   |-- agent.py
+|   |   |   |-- alerts.py
+|   |   |   |-- pricing.py
+|   |   |   |-- products.py
+|   |   |   |-- scraper.py
+|   |   |   |-- sync.py
+|   |   |-- schemas.py
+|   |   |-- scraper
+|   |   |   |-- mock_scraper.py
+|   |   |   |-- scraper_engine.py
+|   |   |-- services
+|   |   |   |-- agent_engine.py
+|   |   |   |-- agent_runtime.py
+|   |   |   |-- channel_intelligence.py
+|   |   |   |-- cpi_calculator.py
+|   |   |   |-- daily_scheduler.py
+|   |   |   |-- data_ingestion.py
+|   |   |   |-- db_keepalive.py
+|   |   |   |-- demo_seed.py
+|   |   |   |-- link_discovery.py
+|   |   |   |-- platform_mappers.py
+|   |   |   |-- response_cache.py
+|   |   |   |-- scraped_samples.py
+|   |   |-- package-lock.json
+|   |   |-- requirements.txt
+|   |   |-- scripts
+|   |   |   |-- verify_langfuse_tracing.py
+|   |   |-- tests
+|   |   |   |-- conftest.py
+|   |   |   |-- test_agent_actions.py
+|   |   |   |-- test_agent_decisions.py
+|   |   |   |-- test_alert_routes.py
+|   |   |   |-- test_channel_intelligence.py
+|   |   |   |-- test_demo_seed.py
+|   |   |   |-- test_ingestion_and_mapping.py
+|   |   |   |-- test_product_routes.py
+|   |   |-- data
+|   |   |   |-- config.json
+|   |   |   |-- knowledge
+|   |   |   |   |-- supplier_policies.txt
+|-- data
+|   |-- competitor_mock.csv
+|   |-- sku_master.csv
+|-- dataset_shopee-scraper_2026-07-06_04-32-31-501.json
+|-- dataset_shopee-scraper_2026-07-06_05-01-14-978.json
+|-- docker-compose.yml
+|-- docs
+|   |-- 1.pdf
+|   |-- CHANGELOG_UPDATE_2026-07-09.md
+|   |-- CONFIG_AND_DEPLOY_GUIDE.md
+|   |-- JUDGE_DEMO_RUNBOOK.md
+|   |-- P3.pdf
+|   |-- dashboard_preview.png
+|   |-- pitch_deck_draft.md
+|   \-- ĐẶC TẢ BÀI TOÁN HACKATHON.pdf
+|-- frontend
+|   |-- index.html
+|   |-- package-lock.json
+|   |-- package.json
+|   |-- public
+|   |   \-- _redirects
+|   |-- src
+|   |   |-- App.jsx
+|   |   |-- api.js
+|   |   |-- dataCache.js
+|   |   |-- index.css
+|   |   |-- main.jsx
+|   |   \-- pages
+|   |       |-- AgentWorkspace.jsx
+|   |       |-- Configuration.jsx
+|   |       |-- Overview.jsx
+|   |       |-- ProductInsights.jsx
+|   |       \-- Visualization.jsx
+|   |-- tsconfig.json
+|   \-- vite.config.js
+|-- image.png
+|-- mock_data
+|   \-- guardian_master_sku.csv
+|-- netlify.toml
+|-- scripts
+|   |-- generate_mock_data.py
+|   |-- test_backend.py
+|   \-- test_matching_agent.py
+|-- start.sh
+`-- tsconfig.json
+```
+
 ## 3. Kien truc agent moi
 
 Phan agent da duoc tach thanh cac folder theo vai tro:
